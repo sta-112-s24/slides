@@ -1,0 +1,221 @@
+---
+title: "Logistic Regression in Practice"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+## Logistic vs Linear
+
+```{r}
+#| eval: false
+#| echo: false
+data <- read_sheet("https://docs.google.com/spreadsheets/d/1mMzolswFsAkdLsmXPPs3GuPiuSmp0mg4_SNJi3RLZcY/edit#gid=0",
+                   sheet = 2,
+                   skip = 1,
+                   col_names = c("observation", "distance", "scored")) |>
+  mutate(scored = ifelse(scored == "Yes", 1, 0))
+save(data, file = "football_data.rda")
+```
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+#| layout-ncol: 2
+library(tidyverse)
+
+load("football_data.rda")
+model_logistic <- glm(scored ~ distance, data = data, family = binomial)
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(aes(x = distance, y = fitted(model_logistic))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Logistic Model)") + 
+  theme(text = element_text(size = 20))
+
+model <- lm(scored ~ distance, data = data)
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(aes(x = distance, y = fitted(model))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Linear Model)") + 
+  theme(text = element_text(size = 20))
+```
+
+## Logistic vs Linear
+
+```{r}
+#| layout-ncol: 2
+#| code-fold: false
+#| echo: false
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(aes(x = distance, y = fitted(model_logistic))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Logistic Model)")+ 
+  theme(text = element_text(size = 20))
+
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(aes(x = distance, y = fitted(model))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Linear Model)") + 
+  theme(text = element_text(size = 20))
+
+new_data <- data.frame(distance = 0:1000)
+
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(data = new_data, aes(x = distance, y = predict(model_logistic,
+                                                           newdata = new_data, 
+                                                           type = "response"))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Logistic Model)") + 
+  xlim(0, 1000) + 
+  theme(text = element_text(size = 20))
+
+ggplot(data, aes(distance, scored)) + 
+  geom_point() + 
+  geom_line(data = new_data, aes(x = distance, y = predict(model,
+                                          newdata = new_data))) + 
+  geom_hline(yintercept = c(0, 1), lty = 2) +
+  ggtitle("Group 2 Football Data (Linear Model)") + 
+  xlim(0, 1000) + 
+  theme(text = element_text(size = 20))
+```
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+
+ - `glm` stands for "Generalized Linear Model" -- we extend the linear models we've learned about to other types of outcomes with different distributions (so far we have been assuming the normal (AKA "Gaussian") distribution)
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+ - `family = "binomial"` We let R known what expect the distribution of the relationship between the outcome and the predictors is. Again, so far we've been assuming this is normal, but now we have binary data
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+
+ - the binomial distribution is used to model the number of successes in a series of independent trials, what we actually have is a special case of the binomial, the "Bernoulli", where we want to known whether a "success" (outcome) occurs or not
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+
+::: question
+How do you think you interpret this coefficient?
+:::
+
+. . .
+
+*For every one inch increase in distance, the expected change in the log odds of scoring is `r round(coef(glm(scored ~ distance, data = data, family = binomial))[2], 3)`*
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+
+
+::: question
+What if I want it on the *odds* scale instead of log(odds)?
+:::
+
+. . .
+
+*For every one inch increase in distance, the expected odds of scoring decreases by a factor of `r round(exp(coef(glm(scored ~ distance, data = data, family = binomial))[2]), 3)`*
+
+## Logistic in R
+
+```{r}
+#| code-fold: false
+
+glm(scored ~ distance, data = data, family = binomial)
+```
+
+
+*For every one inch **decrease** in distance, odds of scoring are expected to be `r round(exp((-1) * coef(glm(scored ~ distance, data = data, family = binomial))[2]), 3)` times higher*
+
+## What if the predictor is binary? {.small}
+
+```{r}
+#| code-fold: false
+data <- data |>
+  mutate(distance_9 = ifelse(distance < 9, 1, 0))
+
+glm(scored ~ distance_9, data, family = binomial)
+```
+
+. . .
+
+::: question
+How do you think you interpret this coefficient?
+:::
+
+. . .
+
+*Being less than 9 inches away from the goal increases the expected log odds of scoring by `r round(coef(glm(scored ~ distance_9, data = data, family = binomial))[2], 3)` compared to being 9 or more inches away.*
+
+## What if the predictor is binary? {.small}
+
+```{r}
+#| code-fold: false
+data <- data |>
+  mutate(distance_9 = ifelse(distance < 9, 1, 0))
+
+glm(scored ~ distance_9, data, family = binomial)
+```
+
+::: question
+What if I wanted the odds?
+:::
+
+. . .
+
+*Being less than 9 inches away from the goal increases the expected odds of scoring by `r round(exp(coef(glm(scored ~ distance_9, data = data, family = binomial))[2]), 3)` times compared to being 9 or more inches away.*
+
+## What if the predictor is binary? {.small}
+
+```{r}
+#| code-fold: false
+data <- data |>
+  mutate(distance_9 = ifelse(distance < 9, 1, 0))
+
+glm(scored ~ distance_9, data, family = binomial)
+```
+
+exp(`r round((coef(glm(scored ~ distance_9, data = data, family = binomial))[2]), 3)`) = `r round(exp(coef(glm(scored ~ distance_9, data = data, family = binomial))[2]), 3)` is known as the **Odds Ratio**. It is the ratio of odds of scoring if you were less than 9 inches away compared to the odds of scoring if you were 9 or more inches away.
+
+

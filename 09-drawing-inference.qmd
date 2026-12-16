@@ -1,0 +1,334 @@
+---
+title: "Drawing Inference"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r, child = "setup.rmd"}
+```
+
+## Data
+
+```{r}
+#| echo: false
+load("data_sample.rds")
+load("data.rds")
+```
+
+```{r}
+#| code-fold: false
+data_sample 
+```
+
+## Survey data {.small}
+
+```{r}
+ggplot(data_sample, aes(x = screen_time, y = battery_percent)) +
+  geom_point() + 
+  labs(x = "Average Daily Screen Time (Minutes)",
+       y = "Battery Percent")
+```
+
+## Full Survey data {.small}
+
+```{r}
+#| layout-ncol: 2
+ggplot(data, aes(x = screen_time)) + 
+  geom_histogram(bins = 50)
+
+ggplot(data, aes(x = battery_percent)) + 
+  geom_histogram(bins = 50)
+```
+
+## Data Cleaning
+
+```{r}
+#| code-fold: false
+data_clean <- data |>
+  filter(battery_percent <= 100) |>
+  mutate(screen_time = ifelse(screen_time == 1210, 132, screen_time))
+```
+
+## Survey data {.small}
+
+```{r}
+ggplot(data_clean, aes(x = screen_time, y = battery_percent)) +
+  geom_point() + 
+  geom_point(data = data_sample, color = "cornflower blue") + 
+  labs(x = "Average Daily Screen Time (Minutes)",
+       y = "Battery Percent")
+```
+
+## Survey data {.small}
+
+```{r}
+ggplot(data_clean, aes(x = screen_time, y = battery_percent)) +
+  geom_point() + 
+  geom_smooth(method = "lm", se = FALSE, formula = "y ~ x", lty = 2, color = "orange") +
+  geom_point(data = data_sample, color = "cornflower blue") + 
+  geom_smooth(data = data_sample, method = "lm", se = FALSE, 
+              formula = "y ~ x", color = "cornflower blue") + 
+  labs(x = "Average Daily Screen Time (Minutes)",
+       y = "Battery Percent",
+       caption = "ID: 9")
+```
+
+## Survey data {.small}
+
+```{r}
+ggplot(data_clean, aes(x = screen_time, y = battery_percent)) +
+  geom_point() + 
+  geom_smooth(method = "lm", se = FALSE, formula = "y ~ x", lty = 2, color = "orange") +
+  geom_point(data = data[data$id == 43,], color = "cornflower blue") + 
+  geom_smooth(data = data[data$id == 43,], method = "lm", se = FALSE, 
+              formula = "y ~ x", color = "cornflower blue") + 
+  labs(x = "Average Daily Screen Time (Minutes)",
+       y = "Battery Percent",
+       caption = "ID: 43")
+```
+
+## Survey data {.small}
+
+```{r}
+ggplot(data_clean, aes(x = screen_time, y = battery_percent)) +
+  geom_point() + 
+  geom_smooth(method = "lm", se = FALSE, formula = "y ~ x", lty = 2, color = "orange") +
+  geom_point(data = data[data$id == 43,], color = "cornflower blue") + 
+  geom_smooth(data = data[data$id == 43,], method = "lm", se = FALSE, 
+              formula = "y ~ x", color = "cornflower blue") + 
+  labs(x = "Average Daily Screen Time (Minutes)",
+       y = "Battery Percent",
+       caption = "ID: 39")
+```
+
+## Survey data {.small}
+
+::: {.question .small}
+What if I want to know the relationship between screen time and battery percent for **Wake Forest Students**?
+:::
+
+. . .
+
+<br>
+
+::: {.question .small}
+How can we quantify how much we'd expect the slope to differ from one random sample to another?
+:::
+
+> * We need a measure of **uncertainty**
+> * How about the **standard error** of the slope?
+> * The **standard error** is how much we expect $\widehat{\beta}_1$ to vary from one random sample to another.
+
+## Survey data {.small}
+
+::: {.question .small}
+How can we quantify how much we'd expect the slope to differ from one random sample to another?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(battery_percent ~ screen_time, data = data_sample)
+summary(mod)
+```
+
+## Survey data {.small}
+
+We need a **test statistic** that incorporates $\widehat{\beta}_1$ and the standard error
+
+
+```{r}
+#| code-fold: false
+mod <- lm(battery_percent ~ screen_time, data = data_sample)
+summary(mod)
+```
+
+
+> * $t = \frac{\widehat{\beta}_1}{SE_{\widehat{\beta}_1}}$
+
+
+
+## Survey data {.small}
+
+::: {.question .small}
+How do we interpret this?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(battery_percent ~ screen_time, data = data_sample)
+summary(mod)
+```
+
+> * "$\widehat{\beta}_1$ is `r summary(mod)$coefficients[2,3] |> round(2)` standard errors below a slope of zero"
+
+
+## Survey data {.small}
+
+::: {.question .small}
+How do we know what values of this statistic are worth paying attention to?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(battery_percent ~ screen_time, data = data_sample)
+summary(mod)
+```
+
+
+> * confidence intervals, p-values
+> * Hypothesis testing: $H_0: \beta_1 = 0$ $H_A: \beta_1 \neq 0$
+
+## Survey data {.small}
+
+::: {.question .small}
+How do get a confidence interval for $\widehat{\beta}_1$? What function can we use in R?
+:::
+
+. . .
+
+<br>
+
+```{r}
+#| code-fold: false
+confint(mod)
+```
+
+. . .
+
+::: {.question .small}
+How do we interpret this value?
+:::
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Create a new project from this template in RStudio Pro:
+```bash
+https://github.com/sta-112-f23/appex-08.git
+```
+2. Fit the model of `battery_percent` and `screen_time` in your data
+3. Calculate a confidence interval for the estimate $\widehat\beta_1$
+4. Interpret this value
+
+```{r}
+#| echo: false
+countdown::countdown(5)
+```
+
+## Hypothesis testing 
+
+> * So far, we have estimated the relationship between screen time and battery percent
+> * This could be useful if we wanted to understand, on average, how these variables are related (**estimation**)
+> * This could also be useful if we wanted to guess someone's battery percent from their screen time (**prediction**)
+> * What if we just want to know whether there *is some* relationship bewteen the two? (**hypothesis testing**)
+
+## Hypothesis testing
+
+> * **Null hypothesis**: There is no relationship between screen time and battery percent
+>     * $H_0: \beta_1 = 0$
+> * **Alternative hypothesis**: There **is** a relationship between screen time and battery percent
+>     * $H_A: \beta_1 \neq 0$
+
+## Hypothesis testing
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+. . .
+
+::: {.question}
+Is $\widehat\beta_1$ different from 0?
+:::
+
+## Hypothesis testing
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+::: {.question}
+Is $\beta_1$ different from 0? (notice the lack of the hat!)
+:::
+  
+## p-value
+
+The probability of observing a statistic as extreme or more extreme than the observed test statistic **given the null hypothesis is true**
+
+## p-value
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+
+::: {.question}
+What is the p-value? What is the interpretation?
+:::
+
+## Hypothesis testing {.small}
+
+> * **Null hypothesis**: $\beta_1 = 0$ (there is no relationship between screen time and battery percent)
+> * **Alternative hypothesis**:  $\beta_1 \neq 0$ (there is a relationship between screen time and battery percent)
+> * Often we have an $\alpha$ level cutoff to compare the **p-value** to, for example **0.05**.
+> * If **p-value** < 0.05, we **reject the null hypothesis**
+> * If **p-value** > 0.05, we **fail to reject the null hypothesis**
+> * Why don't we **ever** "accept" the null hypothesis?
+> * **absense of evidence is not evidence of absense**
+
+## p-value
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+::: {.question}
+Do we reject the null hypothesis?
+:::
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-08.qmd`
+2. Examine the summary of the model of `battery_percent` and `screen_time` with your data
+3. Test the null hypothesis that there is no relationship between screen time and battery percent
+4. What is the p-value? What is the result of your hypothesis test? 
+5. Turn this in on Canvas
+
+```{r}
+#| echo: false
+countdown::countdown(2)
+```
+
+## Survey Data
+
+```{r}
+overall <- coef(lm(battery_percent ~ screen_time, data = data_clean))[2]
+
+data_clean |>
+  nest_by(id) |>
+  mutate(model = list(lm(battery_percent ~ screen_time, data = data))) |>
+  reframe(broom::tidy(model, conf.int = TRUE)) |>
+  filter(term == "screen_time") |>
+  mutate(yes = ifelse(conf.low < overall & conf.high > overall, 1, 0)) |>
+  ggplot(aes(y = factor(id), xmin = conf.low, x = estimate, xmax = conf.high, color = yes)) +
+  geom_pointrange() +
+  geom_vline(xintercept = overall, lty = 2) + 
+  theme(legend.position = "none") + 
+  ylab("id") + 
+  xlab("Average Daily Screen Time (Minutes)")
+```
+

@@ -1,0 +1,159 @@
+---
+title: "Regression and Correlation"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Copy the following template into RStudio Pro:
+
+```bash
+https://github.com/sta-112-s24/appex-10.git
+```
+
+2. Load the packages and then examine the `PorschePrice` data frame
+3. Fit a linear model predicting a Porsche's price from the mileage
+4. Examine the ANOVA table -- what is the F statistic? What is the associated p-value? What hypothesis is it testing?
+
+```{r}
+#| echo: false
+
+countdown::countdown(4)
+```
+
+
+```{r, child = "setup.rmd"}
+```
+
+
+```{r}
+#| echo: false
+data <- tibble(
+  frequency_score = c(
+    75,
+    91,
+    1,
+    28,
+    24,
+    40,
+    15,
+    15,
+    127,
+    70,
+    70,
+    19,
+    75,
+    70,
+    24,
+    19,
+    2,
+    2,
+    1,
+    28,
+    20,
+    127,
+    1,
+    43,
+    70,
+    10,
+    20,
+    67,
+    20,
+    19,
+    20,
+    20,
+    20,
+    15,
+    10,
+    2,
+    67,
+    2,
+    1,
+    82
+  ),
+  group = rep(c("circle", "square"), each = 20)
+)
+```
+
+
+## Partitioning variability
+
+![](img/11/partitioning.png)      
+
+
+## Why?
+
+> * $y − \bar{y} = (\hat{y} − \bar{y}) + (y − \hat{y})$
+> * $\sum(y − \bar{y})^2 = \sum(\hat{y} − \bar{y})^2 + \sum(y − \hat{y})^2$  
+> * ## SSTotal = SSModel + SSE
+
+
+
+## coefficient of determination {.center}
+
+Often referred to as $\color{#86a293}{r^2}$, it is the fraction of the response variability that is explained by the model.
+
+
+## Coefficient of determination
+
+> * $r^2 = \frac{\textrm{Variability explained by the model}}{\textrm{Total variability in } y}$
+> * $r^2 = \frac{\textrm{SSModel}}{\textrm{SSTotal}}$
+> * $r^2 = \frac{\sum(\hat{y} - \bar{y})^2}{\sum(y-\bar{y})^2}$
+
+## {{< fa pencil >}} `Application Exercise`
+
+$$r^2 = \frac{\textrm{SSModel}}{\textrm{SSTotal}}$$
+
+How could you calculate $r^2$ if all you had was $\textrm{SSTotal}$ and $\textrm{SSE}$?
+
+```{r}
+#| echo: false
+countdown::countdown(1)
+```
+
+
+## Coefficient of determination
+
+ * $r^2 = \frac{\textrm{Variability explained by the model}}{\textrm{Total variability in } y}$
+ * $r^2 = \frac{\textrm{SSModel}}{\textrm{SSTotal}}$
+ * $r^2 = \frac{\sum(\hat{y} - \bar{y})^2}{\sum(y-\bar{y})^2}$
+ 
+. . .
+
+ * $r^2 = \frac{\textrm{SSTotal − SSE}}{\textrm{SSTotal}}$
+ * $r^2 = 1 - \frac{\textrm{SSE}}{\textrm{SSTotal}}$
+
+## Let's do it in R! {.small}
+
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+summary(mod)
+```
+
+**1.4% of the variation** in the frequency score is explained by group.
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-10.qmd`
+2. Run `summary` on your model predicting Porsche price from mileage
+3. What is the $r^2$? How can you interpret this?
+
+```{r}
+#| echo: false
+
+countdown::countdown(3)
+```

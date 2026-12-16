@@ -1,0 +1,485 @@
+---
+title: "Summarizing data, a Review"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    embed-resources: true
+---
+
+## Learning objectives
+
+* Recall how to summarize one continuous variable
+* Identify variables where a mean is a good summary measure (or not)
+* Explain why we summarize data (what is the big picture?)
+
+
+# One continuous variable
+
+```{r, child = "setup.rmd"}
+```
+
+
+## One continuous variable
+
+::: {.question}
+How can we visualize a single continuous variable?
+:::
+
+. . . 
+
+::: {layout-ncol=3 .incremental}
+
+### Histogram
+
+```{r}
+#| code-fold: true
+#| echo: true
+#| fig-width: 3
+#| fig-height: 3
+starwars |>
+  drop_na(height) |>
+  ggplot(aes(x = height)) +
+  geom_histogram(bins = 30, fill = "#86a293")
+```
+### Density
+
+```{r}
+#| code-fold: true
+#| echo: true
+#| fig-width: 3
+#| fig-height: 3
+starwars |>
+  drop_na(height) |>
+  ggplot(aes(x = height)) +
+  geom_density(color = "#86a293")
+```
+### Boxplot
+
+```{r}
+#| code-fold: true
+#| echo: true
+#| fig-width: 3
+#| fig-height: 3
+starwars |>
+  drop_na(height) |>
+  ggplot(aes(x = height, y = 1)) +
+  geom_boxplot(outlier.shape = NA, color = "#86a293") + 
+  geom_jitter(color = "#86a293") + 
+  theme(axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank())
+```
+:::
+
+## One continuous variable
+
+::: {.question}
+How can we numerically summarize a single continuous variable?
+:::
+
+. . .
+
+<br> 
+
+```{r}
+#| echo: true
+starwars |>
+  summarise(mean = mean(height, na.rm = TRUE))
+```
+
+## One continuous variable
+
+```{r}
+#| code-fold: true
+#| echo: true
+#| fig-height: 4
+library(geomtextpath)
+starwars |>
+  drop_na(height) |>
+  ggplot(aes(x = height)) +
+  geom_histogram(bins = 30, fill = "#86a293") +
+  geom_textvline(xintercept = 174, 
+                 lwd = 6, 
+                 linewidth = 2, 
+                 label = "mean = 174",
+                 hjust = 0.25)
+```
+
+## One continuous variable
+
+::: {.question}
+Why do we calculate a mean?
+:::
+
+. . .
+
+> * Reduces the dimensionality of the data (from `n` to `1`)
+> * To get a sense of a "typical" observation
+>     * When is this an accurate representation?
+
+## Meaningful means
+
+::: {layout-ncol=3}
+
+### Symmetric
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-height: 3
+#| fig-width: 3
+set.seed(1)
+
+d1 <- tibble(x = rnorm(1000, mean = 10))
+ggplot(d1, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293")
+```
+
+### Bimodal
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 3
+#| fig-height: 3
+d2 <- tibble(x = c(rnorm(500, mean = 10),
+                   rnorm(500, mean = 20)))
+ggplot(d2, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293")
+```
+
+### Skewed
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 3
+#| fig-height: 3
+d3 <- tibble(x = rbeta(1000, 2, 5))
+ggplot(d3, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293")
+```
+
+:::
+
+. . .
+
+::: {.question .smaller}
+Guess the mean for each of these variables.
+:::
+
+## Meaningful means
+
+::: {layout-ncol=3}
+
+### Symmetric
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-height: 3
+#| fig-width: 3
+ggplot(d1, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293") + 
+  geom_vline(xintercept = mean(d1$x), lwd = 2)
+```
+
+### Bimodal
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 3
+#| fig-height: 3
+ggplot(d2, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293") + 
+  geom_vline(xintercept = mean(d2$x), lwd = 2)
+```
+
+### Skewed
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 3
+#| fig-height: 3
+ggplot(d3, aes(x = x)) + 
+  geom_histogram(bins = 30, fill = "#86a293") + 
+  geom_vline(xintercept = mean(d3$x), lwd = 2)
+```
+
+:::
+
+. . .
+
+::: {.question .smaller}
+Does this value represent a "typical" observation?
+:::
+
+
+```{r}
+#| results: "asis"
+iterative_latex("Math speak", 
+                "\\Large\\bar{y} =\\sum_{i=1}^n \\frac{y_i}{n}", 
+                list("\\\\bar\\{y\\}", "\\\\sum", "i=1", "n", "y_i", "\\{n\\}"),
+                list(
+                  "the mean of the variable $y$",
+                  "add up the observations", 
+                  "from the first",
+                  "total number of observations",
+                  "continuous variable for observation i",
+                  "divide by the total number of observations"),
+                color = "#86a293")
+```
+
+## {{< fa pencil >}} `Application Exercise`
+
+::: {layout-ncol=2}
+
+data  |
+------|----
+$y_1$ | 3
+$y_2$ | 5
+$y_3$ | 1
+$y_4$ | 7
+$y_5$ | 8
+
+##
+
+1. Using the data to the left, what is $n$?
+2. What is $\bar{y}$?
+
+:::
+
+```{r}
+countdown::countdown(3)
+```
+
+# Data = model + error
+
+## Data
+
+```{r}
+#| echo: true
+#| code-fold: true
+d <- tibble(
+  i = 1:5,
+  y = c(3, 5, 1, 7, 8),
+  model = mean(y),
+  error = y - model
+) 
+
+knitr::kable(d)
+```
+
+## Data
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = 1, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), label = "mean = 4.8") + 
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor.x = element_blank())
+```
+
+## Data
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = i, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), label = "mean = 4.8") + 
+  geom_segment(aes(y = y, yend = mean(y), x = i, xend = i), color = "blue") + 
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor.x = element_blank())
+
+```
+
+```{r}
+#| results: "asis"
+iterative_latex("Math Speak",
+                "\\Large y = \\beta_0 + \\varepsilon",
+                list(
+                  "y",
+                  "\\\\beta_0",
+                  "\\\\varepsilon"
+                ),
+                list(
+                  "This is the vector $y=\\{y_1,\\dots,y_n\\}$",
+                  "we call this the \"intercept\", when there are no other variables, it is just the mean, $\\bar{y}$",
+                  "the error"
+                ))
+```
+
+## Data
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = i, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), lwd = 5, hjust = 0.1,
+                 label = as.character(expression(beta[0])), parse = TRUE) + 
+  geom_segment(aes(y = y, yend = mean(y), x = i, xend = i), color = "blue") +
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor.x = element_blank()) 
+```
+
+## Data
+
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = i, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), lwd = 5, hjust = 0.1,
+                 label = as.character(expression(beta[0])), parse = TRUE) + 
+  geom_textsegment(aes(y = y, yend = mean(y), x = i, xend = i), color = "blue",
+                   label = as.character(expression(epsilon)), parse = TRUE,
+                   lwd = 5) +
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor.x = element_blank())
+```
+
+
+## Data
+
+::: {layout-ncol=2}
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 2
+ggplot(d, aes(x = 1, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), lwd = 5, hjust = 0.1,
+                 label = as.character(expression(beta[0])), parse = TRUE) + 
+  geom_segment(aes(y = y, yend = mean(y), x = 1, xend = 1), color = "blue") + 
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor.x = element_blank())  
+```
+
+:::
+
+## Data
+
+::: {layout-ncol=2}
+
+```{r}
+#| echo: true
+#| code-fold: true
+#| fig-width: 2
+ggplot(d, aes(x = 1, y = y)) + 
+  geom_point() + 
+  geom_texthline(yintercept = mean(d$y), lwd = 5, hjust = 0.1,
+                 label = as.character(expression(beta[0])), parse = TRUE) + 
+  geom_segment(aes(y = y, yend = mean(y), x = 1, xend = 1), color = "blue") + 
+  theme(axis.ticks.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank()) 
+```
+
+
+```{r}
+#| echo: true
+#| code-fold: true
+
+d2 <- d[2:4]
+names(d2) <- c("$\\mathbf{y}$", "$\\beta_0$", "$\\varepsilon$")
+
+knitr::kable(d2)
+```
+
+:::
+
+
+## Calculating the mean in R
+
+:::: {.columns}
+
+::: {.column width="50%" .fragment fragment-index=1}
+
+```{r}
+#| echo: true
+
+summarise(d, mean_y = mean(y))
+```
+
+:::
+
+::: {.column width="50%" .fragment fragment-index=2}
+
+```{r}
+#| echo: true
+lm(y ~ 1, data = d)
+```
+:::
+
+::::
+
+. . .
+
+<br>
+
+> * "intercept only model"
+> * `lm`: linear model
+
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+Open your `04-appex.qmd` file. Load the packages by running the top R chunk of code. 
+
+1. Copy the code below into an R chunk at the bottom of the file:
+
+```{r}
+#| echo: true
+d <- tibble(
+  y = c(3, 5, 1, 7, 8)
+)
+```
+
+What do you think this code does? Try typing `?tibble` in the Console - what does this function do?
+
+2. Calculate the `mean` of `y`. Do this two ways, using the `summarize` function and using the `lm` function.
+3. Add a new variable called `error` to the data set `d` that is equal to `y` minus the mean of y.
+
+```{r}
+countdown::countdown(5)
+```
+
+## Recap
+
+::: {.question}
+When is the `mean` an appropriate summary measure to calculate?
+:::
+
+. . .
+
+::: {.question}
+What **assumptions** need to be true in order to use a mean to represent your single continuous variable?
+:::
+

@@ -1,0 +1,214 @@
+---
+title: "Hypothesis Testing and P-values"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r, child = "setup.rmd"}
+```
+
+## Hypothesis testing
+
+> * **Null hypothesis**: $\beta_1 = 0$
+> * **Alternative hypothesis**: $\beta_1 \neq 0$
+
+## Under the null hypothesis
+
+Under the null $(\beta_1 = 0)$ the t-statistic $(\hat\beta_1/se_{\hat\beta_1})$ has a t-distribution with $n-2$ degrees of freedom.
+
+```{r}
+null <- tibble(
+  t = rt(10000, df = 38)
+)
+
+ggplot(null, aes(t)) +
+  geom_histogram(bins = 30)
+```
+
+## Example
+
+
+```{r}
+#| echo: false
+#| code-fold: true
+#| message: false
+#| warning: false
+library(tidyverse)
+
+sample <- tibble(
+  frequency_score = c(
+    75,
+    91,
+    1,
+    28,
+    24,
+    40,
+    15,
+    15,
+    127,
+    70,
+    70,
+    19,
+    75,
+    70,
+    24,
+    19,
+    2,
+    2,
+    1,
+    28,
+    20,
+    127,
+    1,
+    43,
+    70,
+    10,
+    20,
+    67,
+    20,
+    19,
+    20,
+    20,
+    20,
+    15,
+    10,
+    2,
+    67,
+    2,
+    1,
+    82
+  ),
+  group = rep(c("circle", "square"), each = 20)
+)
+
+means <- sample |>
+  group_by(group) |> 
+  summarise(m = mean(frequency_score))
+
+set.seed(1)
+ggplot(sample, aes(x = group, y = frequency_score)) + 
+  geom_jitter(alpha = 0.5, width = 0.05, height = 0) + 
+  geom_point(data = means, shape = "square", color = "orange", aes(x = group, y = m), size = 3) + 
+  labs(y = "Frequency score")
+```
+
+## Example
+
+What t statistic did we observe?
+
+```{r}
+mod <- lm(frequency_score ~ group, data = sample)
+summary(mod)
+```
+
+## Under the Null Hypothesis {.small}
+
+```{r}
+library(geomtextpath)
+ggplot(null, aes(t)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic")
+```
+
+> * How do we compare these to the distribution under the null?
+
+## p-value {.center}
+
+The probability of observing a statistic as extreme or more extreme than the observed test statistic **given the null hypothesis is true**
+
+## Under the Null Hypothesis {.small}
+
+```{r}
+null$color <- ifelse(null$t < 0.729 & null$t > -0.729, "out", "in")
+ggplot(null, aes(t, fill = color)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic") + 
+  theme(legend.position = "none")
+```
+
+## Under the Null Hypothesis {.small}
+
+The proportion of area **greater** than 0.729
+
+```{r}
+null$color <- ifelse(null$t < 0.729 & null$t > -0.729, "out", "in")
+ggplot(null, aes(t, fill = color)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic") + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| code-fold: false
+pt(0.729, df = 40-2, lower.tail = FALSE)
+```
+
+## Under the Null Hypothesis {.small}
+
+The proportion of area **less** than -0.729
+
+```{r}
+null$color <- ifelse(null$t < 0.729 & null$t > -0.729, "out", "in")
+ggplot(null, aes(t, fill = color)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic") + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| code-fold: false
+pt(-0.729, df = 40-2)
+```
+
+## Under the Null Hypothesis {.small}
+
+The proportion of area **greater** than 0.729 or **less** than -0.729
+
+```{r}
+null$color <- ifelse(null$t < 0.729 & null$t > -0.729, "out", "in")
+ggplot(null, aes(t, fill = color)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic") + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| code-fold: false
+pt(0.729, df = 40-2, lower.tail = FALSE) + pt(-0.729, df = 40-2)
+```
+
+## Under the Null Hypothesis {.small}
+
+The proportion of area **greater** than 0.729 or **less** than -0.729
+
+```{r}
+#| fig-height: 3.75
+null$color <- ifelse(null$t < 0.729 & null$t > -0.729, "out", "in")
+ggplot(null, aes(t, fill = color)) +
+  geom_histogram(bins = 30) + 
+  geom_textvline(xintercept = c(-0.729), label = "observed t statistic") + 
+  geom_textvline(xintercept = c(0.729), label = "observed t statistic (flipped)") + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| code-fold: false
+pt(0.729, df = 40-2, lower.tail = FALSE) * 2
+```
+

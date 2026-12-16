@@ -1,0 +1,220 @@
+---
+title: "Model Comparisons"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r child = "setup.Rmd"}
+```
+
+
+```{r}
+#| include: false
+library(Stat2Data)
+options(digits = 3)
+```
+
+## Comparing models
+
+* Goal: Trying to predict the weight of fish based on their length and width
+
+
+::: small
+```{r}
+#| code-fold: false
+data("Perch")
+model1 <- lm(
+  Weight ~ Length + Width + Length * Width,
+  data = Perch
+  )
+model2 <- lm(
+  Weight ~ Length + Width + Length * Width + I(Length ^ 2) + I(Width ^ 2),
+  data = Perch
+  )
+```
+:::
+
+
+
+> * What is the equation for `model1`?
+> * What is the equation for `model2`?
+
+
+## `r emo::ji("hammer_and_wrench")` $R^2$ for Multiple Linear Regression {.small}
+
+> * $R^2= \frac{SSModel}{SSTotal}$
+> * $R^2= 1 - \frac{SSE}{SSTotal}$
+> * As is, if you add a predictor this will _always_ increase. Therefore, we have $R^2_{adj}$ that has a small "penalty" for adding more predictors
+> * $R^2_{adj} = 1 - \frac{SSE/(n-k-1)}{SSTotal / (n-1)}$
+> * $\frac{SSTotal}{n-1} = \frac{\sum(y - \bar{y})^2}{n-1}$ What is this?
+>    * Sample variance! $S_Y^2$
+> * $R^2_{adj} = 1 - \frac{\hat\sigma^2_\epsilon}{S_Y^2}$
+
+
+
+## `r emo::ji("hammer_and_wrench")` $R^2_{adj}$ for Multiple Linear Regression {.small}
+
+* $R^2_{adj} = 1 - \frac{SSE/(n-k-1)}{SSTotal / (n-1)}$
+* The denominator stays the same for all models fit to the same response variable and data
+* the numerator actually increase when a new predictor is added to a model if the decrease in the SSE is not sufficient to offset the decrease in the error degrees of freedom. 
+* So $R^2_{adj}$ can `r emo::ji("point_down")` when a weak predictor is added to a model
+
+
+
+## `r emo::ji("hammer_and_wrench")` $R^2_{adj}$ for Multiple Linear Regression
+
+
+::: {layout-ncol=2}
+
+::: smaller
+```{r}
+#| code-fold: false
+summary(model1)
+```
+:::
+
+::: smaller
+```{r}
+#| code-fold: false
+summary(model2)
+```
+:::
+
+:::
+
+
+
+## Model Comparision criteria
+
+> * We are looking for reasonable ways to balance "goodness of fit" (how well the model fits the data) with "parsimony" 
+> * $R^2_{adj}$ gets at this by adding a **penalty** for adding variables
+> * AIC and BIC are two more methods that balance goodness of fit and parsimony
+
+
+
+## Log Likelihood {.small}
+
+> * Both AIC and BIC are calculated using the **log likelihood**
+> * $\log(\mathcal{L}) = -\frac{n}{2}[\log(2\pi) + \log(SSE/n) + 1]$
+>    * $\log = \log_e$, `log()` in `R`
+
+. . .
+
+::: small
+```{r}
+#| code-fold: false
+logLik(model1)
+-56 / 2 * (log(2 * pi) + log(101765 / 56) + 1)
+```
+:::
+
+
+> * "goodness of fit" measure
+> * **higher** log likelihood is better
+
+
+## Log Likelihood {.small}
+
+**What I want you to remember**
+
+* Both AIC and BIC are calculated using the **log likelihood**
+
+$$\log(\mathcal{L}) = -\frac{n}{2}[\log(SSE/n) ]+\textrm{some constant}$$
+
+> * $\log = \log_e$, `log()` in `R`
+> * "goodness of fit" measure
+> * **higher** log likelihood is better
+
+
+## AIC {.small}
+
+* Akaike's Information Criterion
+* $AIC = 2(k+1) - 2\log(\mathcal{L})$
+* $k$ is the number of predictors in the model
+* **lower** AIC values are better
+
+```{r}
+#| code-fold: false
+AIC(model1)
+AIC(model2)
+```
+
+
+
+## BIC {.small}
+
+* Bayesian Information Criterion
+* $BIC = \log(n)(k+1) - 2\log(\mathcal{L})$
+* $k$ is the number of predictors in the model
+* **lower** BIC values are better
+
+
+```{r}
+#| code-fold: false
+BIC(model1)
+BIC(model2)
+```
+
+
+
+
+## AIC and BIC can disagree! {.small}
+
+
+```{r}
+#| code-fold: false
+AIC(model1)
+AIC(model2)
+BIC(model1)
+BIC(model2)
+```
+
+> * the penalty term is larger in BIC than in AIC
+> * What to do? Both are valid, **pre-specify** which you are going to use before running your models in the **methods** section of your analysis
+
+
+## `r emo::ji("hammer_and_wrench")` toolkit for comparing models
+
+### `r emo::ji("point_right")` $\Large R^2$
+### `r emo::ji("point_right")` $AIC$
+### `r emo::ji("point_right")` $BIC$
+
+
+## {{< fa laptop >}} `Application Exercise`
+
+::: smaller
+
+1. Copy the following template into RStudio Pro:
+
+```bash
+https://github.com/sta-112-s24/appex-13.git
+```
+
+2.  Fit a model predicting `GPA` using high school gpa (`HSGPA`) and verbal SAT score (`SATV`). Save this as `model1`
+
+3. Fit a model predicting `GPA` using high school gpa, verbal SAT score (`SATV`), and math SAT score (`SATM`). Save this as `model2`.
+
+4. Fit a model predicting `GPA` using high school gpa, verbal SAT score (`SATV`), math SAT score (`SATM`), and number of humanities credits taken in high school (`HU`). Save this as `model3`.
+
+5. Choose AIC or BIC to compare models 1, 2, and 3. Rank the models.
+
+:::
+
+```{r}
+#| echo: false
+countdown::countdown(8)
+```
+
+
+

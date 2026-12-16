@@ -1,0 +1,76 @@
+## One continuous variable
+
+::: {.question}
+Why do we calculate a standard deviation?
+:::
+
+> * The standard deviation us a sense of the **variability** in the data
+> * Large values mean the data is spread out
+> * Small values mean the data are close to the mean
+> * A standard deviation of 0 means every observation is exactly equal to the mean
+
+## Standard deviation
+
+```{r}
+#| echo: true
+#| code-fold: true
+d <- tibble(
+  i = 1:5,
+  x = c(3, 5, 1, 7, 8),
+  mean = mean(x)
+  ) 
+
+knitr::kable(d)
+```
+
+## Standard deviation
+
+```{r}
+#| echo: true
+#| code-fold: true
+d <- d %>%
+  mutate(`x - mean` = x - mean)
+knitr::kable(d)
+```
+
+## Standard deviation
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = x, y = i)) + 
+  geom_point() + 
+  geom_textvline(xintercept = mean(d$x), label = "mean = 4.8")
+```
+
+## Standard deviation
+
+```{r}
+#| echo: true
+#| code-fold: true
+ggplot(d, aes(x = x, y = i)) + 
+  geom_point() + 
+  geom_textvline(xintercept = mean(d$x), label = "mean = 4.8") + 
+  geom_segment(aes(x = x, xend = mean(x), y = i, yend = i))
+```
+## Standard deviation {.small}
+
+```{r}
+#| echo: true
+#| code-fold: true
+knitr::kable(d)
+```
+
+::: {.question}
+What if we want to know how far off the points are from the mean **on average**?
+:::
+
+## Standard deviation 
+
+```{r}
+#| echo: true
+d %>%
+  mutate(`(x - mean)^2` = `x - mean`^2)
+
+```
+

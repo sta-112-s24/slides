@@ -1,0 +1,276 @@
+---
+title: "Drawing Inference"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+    eval: false
+---
+
+
+# One continuous variable
+
+```{r, child = "setup.rmd"}
+```
+
+
+::: {.question}
+How can we numerically summarize a single continuous variable?
+:::
+
+. . .
+
+<br> 
+
+```{r}
+#| echo: true
+#| code-line-numbers: "|2|3|"
+starwars |>
+  summarise(mean = mean(height, na.rm = TRUE),
+            sd = sd(height, na.rm = TRUE))
+```
+
+
+## Assumptions
+
+::: {.question}
+When is the `mean` an appropriate summary measure to calculate?
+:::
+
+. . .
+
+::: {.question}
+What **assumptions** need to be true in order to use a mean to represent your single continuous variable?
+:::
+
+
+# What if we want to draw inference on another sample?
+
+## Inference
+
+> * So far we've only been able to describe our sample
+> * For example, we've just been describing $\widehat{\beta}_0$ the estimated intercept, or mean, of $y$
+> * What if we want to extend these claims to the **population**?
+
+## {{< fa pencil >}} `Application Exercise`
+
+Today we are going to work with *letter beads*. 
+
+::: question
+
+:::
+
+## Survey data {.small}
+
+::: {.question}
+How can I calculate the average daily screen time in my sample in R?
+:::
+
+. . .
+
+::: {layout-ncol=2}
+
+```{r}
+#| code-fold: false
+data_sample |>
+  summarize(mean_screen_time = mean(screen_time))
+```
+
+```{r}
+#| code-fold: false
+lm(screen_time ~ 1, data = data_sample)
+```
+
+:::
+
+## Survey data {.small}
+
+::: {.question .small}
+What if I want to know the average daily screen time for Wake Forest Students?
+:::
+
+. . .
+
+<br>
+
+::: {.question .small}
+How can we quantify how much we'd expect the mean to differ from one random sample to another?
+:::
+
+> * We need a measure of **uncertainty**
+> * How about the **standard error** of the mean?
+> * The **standard error** is how much we expect the sample mean to vary from one random sample to another.
+
+## Survey data {.small}
+
+::: {.question .small}
+How can we quantify how much we'd expect the mean to differ from one random sample to another?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(screen_time ~ 1, data = data_sample)
+summary(mod)
+```
+
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Fit an intercept only model to calculate the average screen time in your sample
+2. Use the `summary` function on the linear model you fit
+3. What is the standard error for the mean? Interpret this value.
+
+```{r}
+#| echo: false
+countdown::countdown(5)
+```
+
+
+## confidence intervals
+
+If we use the same sampling method to select different samples and computed an interval estimate for each sample, we would expect the true population parameter (the average screen time for Wake Forest Students) to fall within the interval estimates 95% of the time.
+
+
+## Confidence interval {.small}
+
+
+$$\bar{x} \pm t^∗ \times SE_{\bar{x}}$$
+
+
+> * $t^*$ is the critical value for the $t_{n−1}$ density curve to obtain the desired confidence level
+> * Often we want a **95% confidence level**.  
+
+# {{< fa laptop >}} Demo
+
+## Let's do it in R! {.small}
+
+
+```{r}
+#| code-fold: false
+mod <- lm(screen_time ~ 1, data = data_sample)
+summary(mod) 
+```
+
+
+```{r}
+#| code-fold: false
+
+qt(0.025, df = nrow(data_sample) - 1, lower.tail = FALSE)
+```
+
+
+## Let's do it in R! {.small}
+
+::: {.question}
+Why 0.025?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(screen_time ~ 1, data = data_sample)
+summary(mod) 
+```
+
+
+```{r}
+#| code-fold: false
+qt(0.025, df = nrow(data_sample) - 1, lower.tail = FALSE)
+```
+
+
+## Let's do it in R! {.small}
+
+::: {.question}
+Why `lower.tail = FALSE`?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(screen_time ~ 1, data = data_sample)
+summary(mod) 
+```
+
+
+```{r}
+#| code-fold: false
+qt(0.025, df = nrow(data_sample) - 1, lower.tail = FALSE)
+```
+---
+
+## Let's do it in R! {.small}
+
+
+```{r}
+#| code-fold: false
+mod <- lm(screen_time ~ 1, data = data_sample)
+summary(mod) 
+```
+
+
+```{r}
+#| echo: false
+options(digits = 3)
+```
+
+```{r}
+#| code-fold: false
+t_star <- qt(0.025, df = nrow(data_sample) - 1, lower.tail = FALSE)
+310.14 + t_star * 20.23
+310.14 - t_star * 20.23
+```
+
+. . .
+
+```{r}
+#| code-fold: false
+confint(mod) 
+```
+
+## confidence intervals
+
+If we use the same sampling method to select different samples and computed an interval estimate for each sample, we would expect the true population parameter (the mean) to fall within the interval estimates 95% of the time.
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-07.qmd`
+2. Calculate the $t^*$ value for your confidence interval 
+3. Calculate the confidence interval "by hand" using the $t^*$ value from exercise 2 and the mean and standard error from the previous application exercise
+4. Calculate the confidence interval using the `confint` function
+5. Interpret this value
+
+```{r}
+#| echo: false
+countdown::countdown(5)
+```
+
+## Confidence Intervals
+
+```{r}
+data |>
+  group_by(id) |>
+  mutate(screen_time = ifelse(screen_time == 1210, 132, screen_time)) |>
+  summarise(m = mean(screen_time, na.rm = TRUE),
+            sd = sd(screen_time, na.rm = TRUE),
+            n = n(),
+            t = qt(0.025, df = n - 1, lower.tail = FALSE),
+            lb = m - t * sd,
+            ub = m + t * sd,
+            yes = ifelse(lb < mean(data$screen_time, na.rm = TRUE) & ub > mean(data$screen_time, na.rm = TRUE), 1, 0)) |>
+  filter(n > 2) |>
+  ggplot(aes(y = factor(id), xmin = lb, x = m, xmax = ub, color = yes)) +
+  geom_pointrange() +
+  geom_vline(xintercept = mean(data$screen_time), lty = 2) + 
+  theme(legend.position = "none") + 
+  ylab("id") + 
+  xlab("Average Daily Screen Time (Minutes)")
+```
+

@@ -1,0 +1,289 @@
+---
+title: "Prediction intervals"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+
+```{r, child = "setup.rmd"}
+```
+
+
+```{r}
+#| echo: false
+data <- tibble(
+  frequency_score = c(
+    75,
+    91,
+    1,
+    28,
+    24,
+    40,
+    15,
+    15,
+    127,
+    70,
+    70,
+    19,
+    75,
+    70,
+    24,
+    19,
+    2,
+    2,
+    1,
+    28,
+    20,
+    127,
+    1,
+    43,
+    70,
+    10,
+    20,
+    67,
+    20,
+    19,
+    20,
+    20,
+    20,
+    15,
+    10,
+    2,
+    67,
+    2,
+    1,
+    82
+  ),
+  group = rep(c("circle", "square"), each = 20)
+)
+```
+
+## confidence intervals {.center}
+
+If we use the same sampling method to select different samples and computed an interval estimate for each sample, we would expect the true population parameter ( $\beta_1$ ) to fall within the interval estimates 95% of the time.
+
+
+## Confidence interval for $\hat\beta_1$
+
+::: {.question}
+How do we calculate the confidence interval for the slope?
+:::
+
+
+$$\hat\beta_1\pm t^*SE_{\hat\beta_1}$$
+
+
+## How do we calculate it in R? {.small}
+
+
+* In with the `confint` function:
+
+```{r}
+#| code-fold: false
+
+mod <- lm(frequency_score ~ group, data)
+summary(mod)
+confint(mod)
+```
+
+
+## How do we calculate it in R? {.small}
+
+* "by hand"
+
+
+```{r}
+#| code-fold: false
+t_star <- qt(0.025, df = nrow(data) - 2, lower.tail = FALSE)
+# or
+t_star <- qt(0.975, df =  nrow(data) - 2)
+```
+
+::: {layout-ncol=2}
+
+```{r}
+#| code-fold: false
+
+-8 - t_star * 10.97
+```
+
+```{r}
+#| code-fold: false
+
+-8 + t_star * 10.97
+```
+:::
+
+
+## Confidence intervals {.small}
+
+There are `r emo::ji("v")` other types of confidence intervals we may want to calculate
+
+> * The confidence interval for the **mean response** in $y$ for a given $x^*$ value
+> * The confidence interval for an **individual response** $y$ for a given $x^*$ value
+> * Why are these different? Which do you think is easier to estimate?
+> It is **harder** to predict one response than to predict a mean response. What does this mean in terms of the standard error?
+> * The SE of the prediction interval is going to be **larger**
+
+
+## Confidence intervals {.small}
+
+**confidence interval for** $\mu_y$ and **prediction interval**
+
+
+$$ \hat{y}\pm t^* SE$$
+
+* $\hat{y}$ is the predicted $y$ for a given $x^*$
+* $t^*$ is the critical value for the $t_{n-2}$ density curve
+* $SE$ takes `r emo::ji("v")` different values depending on which interval you're interested in
+
+. . .
+
+* $SE_{\hat\mu}$
+
+. . .
+
+* $SE_{\hat{y}}$
+
+. . .
+
+::: {.question .small}
+Which will be larger?
+:::
+---
+
+## Confidence intervals {.small}
+
+**confidence interval for** $\mu_y$ and **prediction interval**
+
+
+$$\hat{y}\pm t^* SE$$
+
+* $\hat{y}$ is the predicted $y$ for a given $x^*$
+* $t^*$ is the critical value for the $t_{n-2}$ density curve
+* $SE$ takes `r emo::ji("v")` different values depending on which interval you're interested in
+* $SE_{\hat\mu} = \hat{\sigma}_\epsilon\sqrt{\frac{1}{n}+\frac{(x^*-\bar{x})^2}{\Sigma(x-\bar{x})^2}}$
+* $SE_{\hat{y}}=\hat{\sigma}_\epsilon\sqrt{1 + \frac{1}{n}+\frac{(x^*-\bar{x})^2}{\Sigma(x-\bar{x})^2}}$
+
+. . .
+
+::: {.question .small}
+* What is the difference between these two equations?
+:::
+
+---
+
+## Confidence intervals {.small}
+
+**confidence interval for** $\mu_y$ and **prediction interval**
+
+
+$$\hat{y}\pm t^* SE$$
+
+
+* $\hat{y}$ is the predicted $y$ for a given $x^*$
+* $t^*$ is the critical value for the $t_{n-2}$ density curve
+* $SE$ takes `r emo::ji("v")` different values depending on which interval you're interested in
+* $SE_{\hat\mu} = \hat{\sigma}_\epsilon\sqrt{\frac{1}{n}+\frac{(x^*-\bar{x})^2}{\Sigma(x-\bar{x})^2}}$
+* $SE_{\hat{y}}=\hat{\sigma}_\epsilon\sqrt{\color{red}1 + \frac{1}{n}+\frac{(x^*-\bar{x})^2}{\Sigma(x-\bar{x})^2}}$
+
+. . .
+
+* an individual response will vary from the mean response $\mu_y$ with a standard deviation of $\sigma_\epsilon$
+
+## Let's do it in R! {.small}
+
+
+```{r}
+#| eval: false
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod) 
+```
+
+```{r, echo = FALSE}
+#| echo: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod) |> head(3)
+```
+
+. . .
+
+```{r}
+#| eval: false
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod, interval = "confidence") 
+```
+
+```{r, echo = FALSE}
+#| echo: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod, interval = "confidence") |> head(3)
+```
+
+. . .
+
+```{r}
+#| eval: false
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod, interval = "prediction") 
+```
+
+`## WARNING predictions on current data refer to _future_ responses`
+
+```{r}
+#| echo: false
+mod <- lm(frequency_score ~ group, data = data)
+predict(mod, interval = "prediction") |> head(3)
+```
+
+
+
+## Let's do it in R! {.small}
+
+What if we have new data?
+
+```{r}
+#| code-fold: false
+new_data <- data.frame(
+  group = c("square", "circle")
+)
+new_data
+```
+
+
+. . .
+
+```{r}
+#| code-fold: false
+predict(
+  mod, 
+  newdata = new_data, 
+  interval = "prediction")
+```
+
+## {{< fa laptop >}} `Aplication Exercise`
+
+1. Open `appex-10.qmd`
+2. You are interested in the predicted Porsche Price for Porsche cars that have 50,000 miles previously driven on average. Calculate this value with an appropriate confidence interval.
+3. You are interested in the predicted Porsche Price for a particular Porsche with 40,000 miles previously driven. Calculate this value with an appropriate confidence interval.
+
+```{r}
+#| echo: false
+
+countdown::countdown(4)
+```
+

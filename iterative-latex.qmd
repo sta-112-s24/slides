@@ -1,0 +1,20 @@
+---
+title: "Iterative Latex Demo"
+format: revealjs
+---
+
+```{r}
+#| results: "asis"
+source("iterative_latex.R")
+iterative_latex("Math speak", 
+                "\\Large\\bar{x} =\\sum_{i=1}^n \\frac{x_i}{n}", 
+                list("\\\\bar\\{x\\}", "\\\\sum", "i=1", "n", "x_i", "\\{n\\}"),
+                list(
+                  "the mean of the variable $x$",
+                  "add up the observations", 
+                  "from the first",
+                  "total number of observations",
+                  "continuous variable for observation i",
+                  "divide by the total number of observations"),
+                color = "#86a293")
+```

@@ -1,0 +1,335 @@
+---
+title: "Drawing Inference"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r, child = "setup.rmd"}
+```
+
+## Is there a difference in frequency score between circle and square beads?
+
+::: {.question .small}
+What if I want to know the relationship bead shape and the frequency score?
+:::
+
+. . .
+
+<br>
+
+::: {.question .small}
+How can we quantify how much we'd expect the *difference in means* to differ from one random sample to another?
+:::
+
+## Is there a difference in frequency score between circle and square beads?
+
+> * We need a measure of **uncertainty**
+> * How about the **standard error** of the difference in means?
+> * The **standard error** is how much we expect the mean difference to vary from one random sample to another.
+
+## Difference in means
+
+$$
+\Large \bar{y}_{circle} - \bar{y}_{square}
+$$
+
+```{r}
+#| echo: false
+#| code-fold: true
+#| message: false
+#| warning: false
+library(tidyverse)
+
+sample <- tibble(
+  frequency_score = c(
+    75,
+    91,
+    1,
+    28,
+    24,
+    40,
+    15,
+    15,
+    127,
+    70,
+    70,
+    19,
+    75,
+    70,
+    24,
+    19,
+    2,
+    2,
+    1,
+    28,
+    20,
+    127,
+    1,
+    43,
+    70,
+    10,
+    20,
+    67,
+    20,
+    19,
+    20,
+    20,
+    20,
+    15,
+    10,
+    2,
+    67,
+    2,
+    1,
+    82
+  ),
+  group = rep(c("circle", "square"), each = 20)
+)
+
+means <- sample |>
+  group_by(group) |> 
+  summarise(m = mean(frequency_score))
+
+set.seed(1)
+ggplot(sample, aes(x = group, y = frequency_score)) + 
+  geom_jitter(alpha = 0.5, width = 0.05, height = 0) + 
+  geom_point(data = means, shape = "square", color = "orange", aes(x = group, y = m), size = 3) + 
+  labs(y = "Frequency score")
+```
+
+## Difference in means
+
+$$
+\Large y = \beta_0 + \beta_1(group == square) + \varepsilon
+$$
+
+## Difference in means
+
+$$
+\Large \hat{y} = \hat\beta_0 + \hat\beta_1(group == square)
+$$
+
+. . .
+
+```{r}
+#| echo: true
+#| code-fold: false
+
+lm(frequency_score ~ group, data = sample)
+```
+
+## Bead data {.small}
+
+::: {.question .small}
+How can we quantify how much we'd expect the slope to differ from one random sample to another?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = sample)
+summary(mod)
+```
+
+## Bead data {.small}
+
+We need a **test statistic** that incorporates $\hat{\beta}_1$ and the standard error
+
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = sample)
+summary(mod)
+```
+
+
+> * $t = \frac{\hat{\beta}_1}{SE_{\hat{\beta}_1}}$
+
+
+
+## Bead data {.small}
+
+::: {.question .small}
+How do we interpret this?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = sample)
+summary(mod)
+```
+
+> * "$\hat{\beta}_1$ is `r summary(mod)$coefficients[2,3] |> round(2)` standard errors below a slope of zero"
+
+
+## Bead data {.small}
+
+::: {.question .small}
+How do we know what values of this statistic are worth paying attention to?
+:::
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = sample)
+summary(mod)
+```
+
+
+> * confidence intervals, p-values
+> * Hypothesis testing: $H_0: \beta_1 = 0$ $H_A: \beta_1 \neq 0$
+
+## Confidence interval for $\hat\beta_1$
+
+::: {.question}
+How do we calculate the confidence interval for the slope?
+:::
+
+
+$$\hat\beta_1\pm t^*SE_{\hat\beta_1}$$
+
+> * $t^*$ is the critical value for the $t_{n−2}$ density curve to obtain the desired confidence level
+> *  Why $n-2$ now?
+
+## Let's do it in R! {.small}
+
+
+```{r}
+#| code-fold: false
+
+qt(0.975, df = 40 - 2)
+```
+
+## Bead data {.small}
+
+::: {.question .small}
+How do get a confidence interval for $\hat{\beta}_1$? What function can we use in R?
+:::
+
+
+<br>
+
+```{r}
+#| code-fold: false
+confint(mod)
+```
+
+. . .
+
+::: {.question .small}
+How do we interpret this value?
+:::
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Calculate the difference in means between your two groups
+2. Create a new project from this template in RStudio Pro:
+```bash
+https://github.com/sta-112-s24/appex-06.git
+```
+3. Fill in your data values for the circle and square beads
+3. Fit the model of `frequency_score` and `group` in your data
+4. Calculate a confidence interval for the estimate $\hat\beta_1$
+5. Interpret this value
+
+```{r}
+#| echo: false
+countdown::countdown(5)
+```
+
+## Hypothesis testing 
+
+> * So far, we have estimated the relationship between frequency score and group
+> * This could be useful if we wanted to understand, on average, how these variables are related (**estimation**)
+> * This could also be useful if we wanted to guess a future bead's frequency score using their group (**prediction**)
+> * What if we just want to know whether there *is some* relationship bewteen the two? (**hypothesis testing**)
+
+## Hypothesis testing
+
+> * **Null hypothesis**: There is no relationship between frequency score and group
+>     * $H_0: \beta_1 = 0$
+> * **Alternative hypothesis**: There **is** a relationship between frequency score and group
+>     * $H_A: \beta_1 \neq 0$
+
+## Hypothesis testing
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+. . .
+
+::: {.question}
+Is $\hat\beta_1$ different from 0?
+:::
+
+## Hypothesis testing
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+::: {.question}
+Is $\beta_1$ different from 0? (notice the lack of the hat!)
+:::
+  
+## p-value
+
+The probability of observing a statistic as extreme or more extreme than the observed test statistic **given the null hypothesis is true**
+
+## p-value
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+
+::: {.question}
+What is the p-value? What is the interpretation?
+:::
+
+## Hypothesis testing {.small}
+
+> * **Null hypothesis**: $\beta_1 = 0$ (there is no relationship between frequency score and group)
+> * **Alternative hypothesis**:  $\beta_1 \neq 0$ (there is a relationship between frequency score and group)
+> * Often we have an $\alpha$ level cutoff to compare the **p-value** to, for example **0.05**.
+> * If **p-value** < 0.05, we **reject the null hypothesis**
+> * If **p-value** > 0.05, we **fail to reject the null hypothesis**
+> * Why don't we **ever** "accept" the null hypothesis?
+> * **absense of evidence is not evidence of absense**
+
+## p-value
+
+```{r}
+#| code-fold: false
+summary(mod)
+```
+
+::: {.question}
+Do we reject the null hypothesis?
+:::
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-06.qmd`
+2. Examine the summary of the model of `frequency_score` and `group` with your data
+3. Test the null hypothesis that there is no relationship between frequency score and group
+4. What is the p-value? What is the result of your hypothesis test? 
+5. Turn this in on Canvas
+
+```{r}
+#| echo: false
+countdown::countdown(2)
+```

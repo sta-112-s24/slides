@@ -1,0 +1,280 @@
+---
+title: "Nested F-tests for groups of variables"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r child = "setup.Rmd"}
+```
+
+
+```{r}
+#| include: false
+library(Stat2Data)
+options(digits = 3)
+```
+
+
+## `r emo::ji("hammer_and_wrench")` F-test for Multiple Linear Regression
+
+> * Comparing the full model to the intercept only model
+> $H_0: \beta_1 = \beta_2 = \dots = \beta_k = 0$
+> $H_A: \textrm{at least one } \beta_i \neq 0$
+
+
+## `r emo::ji("hammer_and_wrench")` F-test for Multiple Linear Regression
+
+> * $\Large F = \frac{MSModel}{MSE}$
+> * df for the Model?
+>   * k (k: number of predictors in model)
+>   * p - 1 (p: number of paramters in model)
+> * df for the errors?
+>   * n - k - 1
+>   * n - p
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression {.small}
+
+> * What does "nested" mean?
+>   * You have a "small" model and a "large" model where the "small" model is completely contained in the "large" model
+> * The F-test we have learned so far is one example of this, comparing:
+>    * $y = \beta_0 + \epsilon$ (**small**)
+>    * $y = \beta_0 + \beta_1x_1 + \beta_2x_2 + \dots +\beta_kx_k + \epsilon$ (**large**)
+> * The full (**large**) model has $p_{Full}$ parameters, the reduced (**small**) model has $p_{Reduced}$ parameters
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression {.small}
+
+> * The full (**large**) model has $p_{Full}$ parameters, the reduced (**small**) model has $p_{Reduced}$ parameters
+> * What is $H_0$?
+>   * $H_0:$ $\beta_i=0$ for all $p_{Full}-p_{Reduced}$ predictors being dropped from the full model
+>* What is $H_A$?
+>   * $H_A:$ $\beta_i\neq 0$ for at least one of the $p_{Full}-p_{Reduced}$ predictors dropped from the full model
+> * Does the full model do a (statistically significant) better job of explaining the variability in the response than the reduced model?
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+* The full (**large**) model has $p_{Full}$ parameters, the reduced (**small**) model has $p_{Reduced}$ parameters
+* $F = \frac{(SSMODEL_{Full} - SSMODEL_{Reduced})/(p_{Full}-p_{Reduced})}{SSE_{Full}/(n-p_{Full})}$
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+* Which of these are nested models?
+
+(1) $y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \epsilon$  
+(2) $y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 * x_2 + \epsilon$  
+(3) $y = \beta_0 + \beta_1 x_3 + \epsilon$  
+(4) $y = \beta_0 + \beta_1 x_1 + \epsilon$  
+(5) $y = \beta_0 + \beta_1 x_4 + \epsilon$  
+  
+. . .
+
+((4) in (1) in (2))
+
+
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+(1) $y = \beta_0 + \beta_1 x_1 + \epsilon$  
+(2) $y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 * x_2 + \epsilon$  
+
+> * Comparing these two models, what is $p_{Full}-p_{Reduced}$?
+>   * $p_{Full}: 4$
+>   * $p_{Reduced}: 2$
+>   * $p_{Full}-p_{Reduced} = 2$
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+**Why is this useful?**
+
+* You may want to test the impact of some group of variables (like all "lab values")
+* When you include many *non-linear* terms, you might want to test the effect of that variable *overall* (not just the "linear" or "quadratic" part of the variable for example)
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+* Goal: Trying to predict the weight of fish based on their length and width
+
+
+::: small
+```{r}
+#| code-fold: false
+data("Perch")
+model1 <- lm(
+  Weight ~ Length,
+  data = Perch
+  )
+model2 <- lm(
+  Weight ~ Length + Width + I(Width ^ 2),
+  data = Perch
+  )
+```
+:::
+
+
+
+> * What is the equation for `model1`?
+> * What is the equation for `model2`?
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression {.small}
+
+
+```{r}
+#| code-fold: false
+data("Perch")
+model1 <- lm(
+  Weight ~ Length,
+  data = Perch
+  )
+model2 <- lm(
+  Weight ~ Length + Width + I(Width ^ 2),
+  data = Perch
+  )
+```
+
+
+> * If we want to do a _nested F-test_, what is $H_0$?
+>   * $H_0: \beta_{width} = \beta_{width^2} = 0$
+> * What is $H_A$?
+>   * $H_A: \beta_{width}\neq 0$ or $\beta_{width^2}\neq 0$
+> * What are the degrees of freedom of this test? (n = 56)
+>   * 2, 52
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+
+
+```{r}
+#| code-fold: false
+anova(model1)
+```
+
+```{r}
+#| code-fold: false
+(SSModel1 <- 6118739)
+```
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+
+
+```{r}
+#| code-fold: false
+anova(model2)
+```
+
+```{r}
+#| code-fold: false
+(SSModel1 <- 6118739)
+(SSModel2 <- 6118739 + 110593 + 294775)
+```
+
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+> * $F = \frac{(SSMODEL_{Full} - SSMODEL_{Reduced})/(p_{Full} - p_{Reduced})}{SSE_{Full}/(n - p_{Full})}$
+> * $SSMODEL_{Full} - SSMODEL_{Reduced}$:
+
+. . .
+
+```{r}
+#| code-fold: false
+SSModel2 - SSModel1
+```
+
+> * What is $p_{Full}-p_{Reduced}$?
+
+
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+> * $F = \frac{(SSMODEL_{Full} - SSMODEL_{Reduced})/(p_{Full}-p_{Reduced})}{SSE_{Full}/(n - p_{Full})}$
+> * $(SSMODEL_{Full} - SSMODEL_{Reduced}) / (p_{Full}-p_{Reduced})$:
+
+. . .
+
+```{r}
+#| code-fold: false
+(SSModel2 - SSModel1) / 2
+```
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+* $F = \frac{(SSMODEL_{Full} - SSMODEL_{Reduced})/(p_{Full}-p_{Reduced})}{SSE_{Full}/(n - p_{Full})}$
+* $SSE_{Full}/(n - p_{Full})$
+
+
+```{r}
+#| code-fold: false
+anova(model2)
+```
+
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+* $F = \frac{(SSMODEL_{Full} - SSMODEL_{Reduced})/(p_{Full}-p_{Reduced})}{SSE_{Full}/(n - p_{Full})}$
+
+```{r}
+#| code-fold: false
+((SSModel2 - SSModel1) / 2) /
+  2346
+```
+
+
+> * What are the degrees of freedom for this test?
+>    * 2, 52
+
+. . .
+
+```{r}
+#| code-fold: false
+pf(86.4, 2, 52, lower.tail = FALSE)
+```
+
+
+
+## `r emo::ji("hammer_and_wrench")` Nested F-test for Multiple Linear Regression
+
+_An easier way_
+
+
+```{r}
+#| code-fold: false
+anova(model1, model2)
+```
+
+

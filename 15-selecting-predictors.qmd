@@ -1,0 +1,435 @@
+---
+title: "Selecting predictors"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+## Selecting variables {.small}
+
+```{r child = "setup.Rmd"}
+```
+
+```{r}
+#| include: false
+library(glue)
+library(Stat2Data)
+```
+
+::: question
+When the goal is **inference** how do we choose what to include in our model?
+:::
+
+> * If we are trying to disentangle "correlation" from "causation" we need to understand the theoretical relationship between the explanatory variable we are interested in, the outcome variable we are interested in, and any **confounders**.
+> * There is not a statistical test we can do to test whether we have included all relevant variables
+> * Using statistical hypothesis tests to try to tell us what to include in our model can lead to our confidence intervals being *too small*
+
+
+## Selecting variables {.small}
+
+> * When the goal is **prediction** we can use the metrics we learned about last class to compare models
+> * But how do we choose what to put in those models to begin with?
+> * What if we pick our models based on what is "statistically signficiant" (i.e., only include variables where p < 0.05)
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Get into groups of ~3 and copy the tempate for your group into RStudio Pro, replacing `group-n` with your group number (i.e., group 1 would be `group-1`):
+
+```bash
+https://github.com/sta-112-s24/appex-14-group-n.git
+```
+
+2. Run the code in the top R chunk to sample your data
+
+3. Run the code to fit a linear model predicting `y` using all of the other predictors. *Hint: here is a shortcut, if you want to use all variables your dataset in your model you can use this shorthand: `y ~ .` for your formula*
+
+4. If you were only selecting variables based on statistical significance, what would you include?
+
+
+```{r}
+#| echo: false
+countdown::countdown(4)
+```
+
+## It's not just you
+
+```{r}
+#| label: sim
+#| code-fold: true
+#| cache: true
+library(leaps)
+n <- 10000
+sim <- function(i) {
+  set.seed(i)
+  data <- tibble(
+    x1 = rnorm(n),
+    x2 = rnorm(n),
+    x3 = rnorm(n),
+    x4 = rnorm(n),
+    x5 = rnorm(n),
+    x6 = rnorm(n),
+    x7 = rnorm(n),
+    x8 = rnorm(n),
+    x9 = rnorm(n),
+    x10 = rnorm(n),
+    x11 = rnorm(n),
+    x12 = rnorm(n),
+    x13 = rnorm(n),
+    x14 = rnorm(n),
+    x15 = rnorm(n),
+    x16 = rnorm(n),
+    x17 = rnorm(n),
+    x18 = rnorm(n),
+    x19 = rnorm(n),
+    x20 = rnorm(n),
+    y = 0.2 * x1 + 0.2 * x2 + 0.2 * x3 + rnorm(n)
+  )
+  
+  mod1 <- lm(y ~ ., data)
+  mod2 <- regsubsets(y ~ ., data)
+  significant_vars_mod1 <- summary(mod1)$coefficients[,4] < 0.05
+  
+  mod2_summary <- summary(mod2, all.best = TRUE)
+  best_model <- which.min(mod2_summary$bic)
+  best_subset_vars <- mod2_summary$which[best_model,][-1]  # Exclude intercept
+  
+  var_names <- names(significant_vars_mod1)[-1]  # Exclude intercept
+  data_frame_result <- tibble(
+    variable = var_names,
+    significant_in_mod1 = significant_vars_mod1[-1],  # Exclude intercept
+    in_best_subset_mod2 = best_subset_vars,
+    seed = i
+  )
+  
+  data_frame_result
+}
+x <- map_df(1:1000, sim)
+
+x |> 
+  group_by(variable) |>
+  summarise(prop_sig = mean(significant_in_mod1))
+```
+
+*If I repeat what you did many times (here, 1,000), each wrong variable has a 5% chance of being selected*
+
+## It's not just you
+
+```{r}
+#| code-fold: true
+x |> 
+  group_by(variable) |>
+  summarise(prop_sig = mean(significant_in_mod1)) |>
+  mutate(variable = fct_reorder(variable, prop_sig)) |>
+  ggplot(aes(x = prop_sig, y = variable)) + 
+  geom_col() + 
+  labs(x = "Proportion significant")
+```
+
+
+## Choosing predictors {.small}
+
+We could try every combination of all variables
+
+. . .
+
+```{r}
+#| code-fold: true
+data(MLB2007Standings)
+MLB2007Standings <- MLB2007Standings |> 
+  select(-Wins, -Losses, -Team)
+```
+
+```{r}
+#| code-fold: false
+#| output-location: slide
+# install.packages("leaps")
+library(leaps)
+
+## run on all subsets
+all_subsets <- regsubsets(WinPct ~ ., data = MLB2007Standings)
+## find the combination with the smallest BIC 
+plot(all_subsets)
+```
+
+## Choosing predictors
+
+```{r}
+## fit final model
+lm(WinPct ~ BattingAvg + Runs + Saves + WHIP, data = MLB2007Standings)
+```
+
+
+## `r emo::ji("warning")` Choosing predictions {.small}
+
+> * This could get computationally expensive - you are fitting $2^k$ models (so if you have 10 predictors, that is 1,024 models you are choosing between, yikes!)
+> * Another issue with trying every possible combination of models is you could *overfit* your model to your data if you don't pick the right metric for comparison -- that is, the model might fit very well to **these particular** observations, but would do a poor job predicting a new sample. 
+
+## Overfitting {.small}
+
+::: {layout-ncol=2}
+::: small
+```{r}
+set.seed(1)
+d_samp1 <- tibble(
+  x1 = rnorm(20),
+  x2 = rnorm(20),
+  x3 = rnorm(20),
+  x4 = rnorm(20),
+  x5 = rnorm(20),
+  x6 = rnorm(20),
+  x7 = rnorm(20),
+  x8 = rnorm(20),
+  x9 = rnorm(20),
+  x10 = rnorm(20),
+  x11 = rnorm(20),
+  x12 = rnorm(20),
+  x13 = rnorm(20),
+  x14 = rnorm(20),
+  x15 = rnorm(20),
+  y = rnorm(20)
+)
+
+set.seed(98)
+d_samp2 <- tibble(
+  x1 = rnorm(20),
+  x2 = rnorm(20),
+  x3 = rnorm(20),
+  x4 = rnorm(20),
+  x5 = rnorm(20),
+  x6 = rnorm(20),
+  x7 = rnorm(20),
+  x8 = rnorm(20),  
+  x9 = rnorm(20),
+  x10 = rnorm(20),
+  x11 = rnorm(20),
+  x12 = rnorm(20),
+  x13 = rnorm(20),
+  x14 = rnorm(20),
+  x15 = rnorm(20),
+  y =  rnorm(20)
+)
+
+mod <- lm(y ~ ., data = d_samp1)
+summary(mod)
+```
+:::
+
+
+```{r}
+ggplot(d_samp1, aes(x = fitted(mod), y = residuals(mod))) +
+  geom_point(size = 3) +
+  geom_hline(yintercept = 0) +
+  labs(x = "Fitted value",
+       y = "Residuals")
+```
+
+:::
+
+## Overfitting {.small}
+
+::: {layout-ncol=2}
+
+```{r}
+#| code-fold: false
+mean(residuals(mod)^2)
+resids <- d_samp2$y - predict(mod, d_samp2)
+resids
+mean(resids^2)
+```
+
+```{r}
+ggplot(d_samp2, aes(x = predict(mod, d_samp2), y = resids)) +
+  geom_point(size = 3) + 
+  geom_point(aes(x = fitted(mod), y = residuals(mod)), color = "cornflower blue", size = 3) + 
+  geom_hline(yintercept = 0) + 
+  labs(x = "Fitted (new sample)",
+       y = "Residuals (new sample)")
+```
+:::
+
+## Overfitting {.small}
+
+> * **Solution**: Fit the model on **part of the data** and calculate the error on the remaining part
+> * **Cross-validation**: fit the model on a subset of observations, see how it performs on the rest
+> * **Leave-on-out cross validation**: fit the model on n-1 observations, see how the model performs on the nth
+
+
+## LOOCV {.small}
+
+::: small
+```{r}
+#| code-fold: false
+set.seed(10)
+train <- d_samp1 |>
+  sample_n(19)
+test <- d_samp1 |>
+  anti_join(train)
+mod <- lm(y ~ ., data = train)
+summary(mod)
+mean(residuals(mod)^2)
+mean((test$y - predict(mod, test))^2)
+```
+:::
+
+## LOOCV
+
+
+```{r}
+#| cache: true
+get_error <- function(k) {
+  train <- d_samp1 |>
+    sample_n(19)
+  test <- d_samp1 |>
+    anti_join(train, by = c("x1", "x2", "x3", "x4", "x5", "x6", "x7", "y"))
+  form <- as.formula(glue(
+    "y ~ {glue_collapse(glue('x{1:k}'), sep = ' + ')}"
+  ))
+  mod <- lm(form, data = train)
+  tibble(
+    error = c(mean(residuals(mod)^2), mean((test$y - predict(mod, test))^2)),
+    type = c("train", "test"),
+    k = k
+  )
+}
+
+set.seed(1)
+err <- map_df(rep(1:7, each = 100), get_error) 
+err |>
+  group_by(k, type) |>
+  summarise(error = mean(error)) |>
+  ggplot(aes(x = k, y = error, color = type)) +
+  geom_point() +
+  geom_line()
+
+```
+
+## AIC {.small}
+
+* It turns out in the case of linear regression, **AIC** mimics the choice from LOOCV so you don't have to learn how to do this complicated method!
+
+```{r}
+get_aic <- function(k) {
+   form <- as.formula(glue(
+    "y ~ {glue_collapse(glue('x{1:k}'), sep = ' + ')}"
+  ))
+  mod <- lm(form, data = d_samp1)
+  tibble(
+    AIC = AIC(mod),
+    k = k
+  )
+}
+
+err <- map_df(1:7, get_aic)
+err |>
+  ggplot(aes(x = k, y = AIC)) +
+  geom_point() +
+  geom_line()
+```
+
+## BIC {.small}
+
+* **BIC** is equivalent to leave-$k$-out cross validation (where $k = n[1-1/log(n)-1])$) for linear models, so we can also use this metric without having to code up the complex cross validation!
+
+```{r}
+get_bic <- function(k) {
+   form <- as.formula(glue(
+    "y ~ {glue_collapse(glue('x{1:k}'), sep = ' + ')}"
+  ))
+  mod <- lm(form, data = d_samp1)
+  tibble(
+    BIC = BIC(mod),
+    k = k
+  )
+}
+
+err <- map_df(1:7, get_bic)
+err |>
+  ggplot(aes(x = k, y = BIC)) +
+  geom_point() +
+  geom_line()
+```
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-14.qmd`. Install the leaps package by running `install.packages("leaps")`
+2. Use the `regsubsets` function to find the best subset of variables to include in your model with `BIC` as the criterion
+3. Which variables did you choose?
+
+
+```{r}
+#| echo: false
+countdown::countdown(5)
+```
+
+
+## It's not just you
+
+:::: columns 
+
+::: column
+```{r}
+#| code-fold: true
+#| fig-height: 10
+
+x |> 
+  group_by(variable) |>
+  summarise(prop_sig = mean(significant_in_mod1)) |>
+  mutate(variable = fct_reorder(variable, prop_sig)) |>
+  ggplot(aes(x = prop_sig, y = variable)) + 
+  geom_col() + 
+  labs(x = "Proportion significant") + 
+  theme(text=element_text(size=30))
+```
+
+:::
+
+::: column
+
+```{r}
+#| code-fold: true
+#| fig-height: 10
+
+x |> 
+  group_by(variable) |>
+  summarise(prop_sig = mean(in_best_subset_mod2)) |>
+  mutate(variable = fct_reorder(variable, prop_sig)) |>
+  ggplot(aes(x = prop_sig, y = variable)) + 
+  geom_col() + 
+  labs(x = "Proportion chosen in best subset (BIC)") + 
+  theme(text=element_text(size=30))
+```
+
+:::
+
+::::
+
+## Big picture {.small}
+
+### inference
+
+we need to use our theoretical understanding of the relationship between variables in order to properly select variables to include in our model
+
+## Big picture {.small}
+
+### inference
+
+we need to use our theoretical understanding of the relationship between variables in order to properly select variables to include in our model
+
+
+### prediction
+
+1. Choose a set of predictors to assess
+2. Use a metric that balances parsimony with goodness of fit ($R^2_{adj}$, AIC, BIC) to select the model
+3. Best practice is to fit the model on one set of data and test it on another (using something like Leave-one-out cross validation), but it turns out **AIC** and **BIC** mimic this for linear regression (yay!) so we can reliably use these metric even when not splitting our data
+
+

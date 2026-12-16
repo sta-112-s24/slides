@@ -1,0 +1,324 @@
+---
+title: "Logistic Regression"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+## Outcome variable
+
+
+```{r child = "setup.Rmd"}
+```
+
+```{r}
+#| include: false
+library(Stat2Data)
+```
+
+> * So far, we've only had **continuous** (numeric, quantitative) outcome variables ( $y$ )
+> * We've just learned about **categorical** and **binary** explanatory variables ( $x$ )
+> * What if we have a **binary** outcome variable?
+
+
+
+## Outcome variable
+
+::: question
+What does it mean to be a **binary** variable?
+:::
+
+* So far, we've only had **continuous** (numeric, quantitative) outcome variables ( $y$ )
+* We've just learned about **categorical** and **binary** explanatory variables ( $x$ )
+* What if we have a **binary** outcome variable?
+
+
+## {{< fa laptop >}} `Application Exercise`
+
+1. Get into groups of 3
+2. Create a "paper football". Choose one person to be the "player" one to be the "goal" and one to enter the data. 
+3. Pick different distances to start the football and have the player attempt to flick the football into the goal. 
+4. Enter your data at bit.ly/sta-112-s24-football
+
+```{r}
+#| code-fold: false
+#| echo: false
+countdown::countdown(10)
+```
+
+
+## Binary variable {.incremental}
+
+> - Whether the player scored is a **binary** variable
+> - Suppose we are interested in answering: Does the distance from the goal is related to whether the player scored?
+> - What would happen if we try to use _linear regression_ to examine this?
+
+# {{< fa laptop >}} DEMO 
+
+## Logistic
+
+> - Perhaps it would be sensible to find a function that would not extend the predicted probabilities beyond 0 and 1?
+> - The **logistic** function has this property
+> - Instead of modeling the probability that the outcome is 1 ($P(Y = 1 | x) = \beta_0 + \beta_1x + \varepsilon$), we can model: 
+> - $\log\left(\frac{P(Y=1|x)}{1 - P(Y = 1|x)}\right) = \beta_0 + \beta_1 x$
+
+## Why is logistic better?
+
+ $$\log\left(\frac{P(Y=1|x)}{1 - P(Y = 1|x)}\right) = \beta_0 + \beta_1 x$$
+ 
+ *for simplicity, let's write $P(Y=1|x)$ as $p$*
+ 
+## Why is logistic better?
+
+ $$\log\left(\frac{p}{1 - p}\right) = \beta_0 + \beta_1 x$$
+```{r}
+#| results: "asis"
+#| eval: true
+#| code-fold: false
+#| echo: false
+iterative_latex("Why is logistic better?", 
+                "\\exp\\left\\{\\log\\left(\\frac{p}{1 - p}\\right)\\right\\} = \\frac{p}{1 - p} = \\exp\\{\\beta_0 + \\beta_1 x\\}", 
+                list("\\\\exp"),
+                list(
+                  "Let's start with 'undoing' the log"),
+                color = "#86a293")
+```
+
+```{r}
+#| results: "asis"
+#| eval: true
+#| code-fold: false
+#| echo: false
+iterative_latex("Why is logistic better?", 
+                "\\frac{p}{1 - p} = e^{\\beta_0 + \\beta_1 x}\\\\
+                p = (1-p)e^{\\beta_0 + \\beta_1x}", 
+                list("1-p"),
+                list(
+                  "Move (1-p) to the other side of the equation"),
+                color = "#86a293")
+```
+
+```{r}
+#| results: "asis"
+#| eval: true
+#| code-fold: false
+#| echo: false
+iterative_latex("Why is logistic better?", 
+                "p = (1-p)e^{\\beta_0 + \\beta_1x}\\\\
+                p (1+e^{\\beta_0+\\beta_1x}) = e^{\\beta_0 + \\beta_1x}", 
+                list("1+e^\\{\\\\beta_0+\\\\beta_1x\\}"),
+                list(
+                  "Distribute that $(1-p)$ and then move the part with $p$ back to the other side of the equation so we can solve with respect to $p$"),
+                color = "#86a293")
+```
+
+```{r}
+#| results: "asis"
+#| eval: true
+#| code-fold: false
+#| echo: false
+iterative_latex("Why is logistic better?", 
+                "p (1+e^{\\beta_0+\\beta_1x}) = e^{\\beta_0 + \\beta_1x}\\\\
+                p = \\frac{e^{\\beta_0 + \\beta_1x}}{1 + e^{\\beta_0 + \\beta_1x}}", 
+                list("1 + e^\\{\\\\beta_0 + \\\\beta_1x\\}"),
+                list(
+                  "Solve for $p$!"),
+                color = "#86a293")
+```
+
+## Why is logistic better?
+
+*We can equivalently write this as*
+
+$$p = \frac{1}{1 + e^{-(\beta_0 + \beta_1x)}}$$
+
+::: small
+> * What is this if $\beta_0 + \beta_1x$ is very large?
+>   - exp of a very negative number is 0: 1 / (1 + 0) = 1
+> * What is this if $\beta_0 + \beta_1x$ is very small (i.e. very negative)?
+>   - exp of a very large number is infinity: 1 / (VERY LARGE) $\approx$ 0
+> * The probability is bounded by 0 and 1, yay!
+:::
+
+
+## Notation {.small}
+
+> * $\log\left(\frac{p}{1-p}\right)$: the "log odds"
+> * $p$ is the **probability** that $y = 1$ - the probability that your outcome is 1.
+> * $\frac{p}{1-p}$ is a ratio representing the **odds** that $y = 1$ 
+> * $\log\left(\frac{p}{1-p}\right)$ is the **log odds**
+> * The **transformation** from $p$ to $\log\left(\frac{p}{1-p}\right)$ is called the logistic or **logit** transformation
+
+
+## A bit about "odds" {.small}
+
+> * The "odds" tell you how likely an event is
+> * `r emo::ji("coin")` if I flip a fair coin, what is the probability that I'd get **heads**?
+>   * $p = 0.5$
+> * What is the probability that I'd get **tails**?
+>   * $1 - p = 0.5$
+> * The **odds** are 1:1, 0.5:0.5
+> * the **odds** can be written as $\frac{p}{1-p} =\frac{0.5}{0.5} = 1$
+
+
+
+## A bit about "odds" {.small}
+
+* The "odds" tell you how likely an event is
+
+> * `r emo::ji("rain")` Let's say there is a 60% chance of rain today  
+> * What is the probability that it will rain?
+>    * $p = 0.6$
+> * What is the probability that it **won't** rain?
+>    * $1-p = 0.4$
+> * What are the **odds** that it will rain? 
+>    * 3 to 2, 3:2, $\frac{0.6}{0.4} = 1.5$
+  
+## Odds ratios {.small}
+
+ __|Scored | Missed| Total
+---|----|--------|------
+Distance < 9 |39| 22 |61
+Distance $\ge$ 9 |61 |78| 139
+Total| 100| 100 |200
+
+> * What are the odds of scoring for the shots that were taken from < 9 inches away?
+>    * $(39/61)/(22/61) = 39/22 = 1.77$
+> * What are the odds of scoring for shots taken from 9 or more inches away?
+>    * $61/78 = 0.78$
+> * Comparing the **odds** what can we conclude?
+>    * Being closer increases the odds of success
+
+
+## Odds ratios {.small}
+
+ __|Scored | Missed| Total
+---|----|--------|------
+Distance < 9 |39| 22 |61
+Distance $\ge$ 9 |61 |78| 139
+Total| 100| 100 |200
+
+* We can summarize this relationship with an **odds ratio**: the ratio of the two odds
+
+. . .
+
+$OR = \frac{39/22}{61/78} = \frac{1.77}{0.78} = 2.27$
+
+. . .
+
+_"the odds of scoring was 2.27 times higher when the shots were within 9 inches compared with those further away"_
+
+
+## {{< fa laptop >}} `Application Exercise`
+
+1. Using your group's data, fill in the table counting how many times your player scored / missed based on their shot distance (categorized as $<9$ or $\ge 9$)
+2. Answer the questions about the corresponding probabilities / odds to calculate the odds ratio quantifying the impact of distance on whether the player scored
+3. Interpret this result
+
+```{r}
+#| code-fold: false
+#| echo: false
+countdown::countdown(8)
+```
+
+# {{< fa laptop >}} DEMO 
+
+
+## Transforming logs {.small}
+
+> * How do you "undo" a $\log$ base $e$?
+> * Use $e$! For example:
+>    * $e^{\log(10)} = 10$
+> * $e^{\log(1283)} = 1283$
+> * $e^{\log(x)} = x$
+  
+
+
+## Transforming logs {.small}
+
+::: question
+How would you get the **odds** from the **log(odds)**?
+::: 
+
+* How do you "undo" a $\log$ base $e$?
+* Use $e$! For example:
+  * $e^{\log(10)} = 10$ 
+  * $e^{\log(1283)} = 1283$
+  * $e^{\log(x)} = x$
+  
+. . .
+
+* $e^{\log(odds)}$ = odds
+
+
+
+## Transforming odds {.small}
+
+* odds = $\frac{p}{1-p}$
+* Solving for $p$
+  * $p = \frac{\textrm{odds}}{1+\textrm{odds}}$
+
+. . .
+
+* Plugging in $e^{\log(odds)}$ = odds
+
+. . .
+
+  * $p = \frac{e^{\log(odds)}}{1+e^{\log(odds)}}$
+
+. . .
+
+* Plugging in $\log(odds) = \beta_0 + \beta_1x$
+
+. . .
+
+  * $p = \frac{e^{\beta_0 + \beta_1x}}{1+e^{\beta_0 + \beta_1x}}$
+
+
+
+## The logistic model {.small}
+
+* `r emo::ji("v")` forms
+
+Form | Model
+----|-----
+Logit form | $\log\left(\frac{p}{1-p}\right) = \beta_0 + \beta_1x$
+Probability form | $\Large{p} = \frac{e^{\beta_0 + \beta_1x}}{1+e^{\beta_0 + \beta_1x}}$
+
+
+
+## The logistic model {.small}
+
+probability | odds | log(odds)
+-----|-------|-----
+$p$ | $\frac{p}{1-p}$ | $\log\left(\frac{p}{1-p}\right)=l$
+
+. . . 
+
+
+### `r emo::ji("left_arrow")`
+
+
+log(odds) | odds | probability
+-----------|-----|---------
+$l$ | $e^l$ | $\frac{e^l}{1+e^l} = p$
+
+
+
+## The logistic model {.small}
+
+> * `r emo::ji("v")` forms
+> * **log(odds)**: $l = \beta_0 + \beta_1x$
+> * **P(Outcome = Yes)**: $\Large{p} =\frac{e^{\beta_0 + \beta_1x}}{1+e^{\beta_0 + \beta_1x}}$
+
+

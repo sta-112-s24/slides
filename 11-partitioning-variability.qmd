@@ -1,0 +1,908 @@
+---
+title: "Partitioning Variability"
+author: "Lucy D'Agostino McGowan"
+footer:  "[Dr. Lucy D'Agostino McGowan](https://lucymcgowan.com)"
+logo: "img/favicon.png"
+editor: source
+format: 
+  revealjs: 
+    theme: [custom.scss]
+    slide-number: true
+    self-contained: true
+knitr:
+  opts_chunk: 
+    code-fold: true
+    echo: true
+---
+
+```{r, child = "setup.rmd"}
+```
+
+## Partitioning variability
+
+![](img/11/partitioning.png)
+
+## Total variation in response y
+
+```{r}
+#| echo: false
+data <- tibble(
+  frequency_score = c(
+    75,
+    91,
+    1,
+    28,
+    24,
+    40,
+    15,
+    15,
+    127,
+    70,
+    70,
+    19,
+    75,
+    70,
+    24,
+    19,
+    2,
+    2,
+    1,
+    28,
+    20,
+    127,
+    1,
+    43,
+    70,
+    10,
+    20,
+    67,
+    20,
+    19,
+    20,
+    20,
+    20,
+    15,
+    10,
+    2,
+    67,
+    2,
+    1,
+    82
+  ),
+  group = rep(c("circle", "square"), each = 20)
+)
+```
+
+
+$$SSTotal = \sum (y - \bar{y})^2$$
+
+```{r}
+#| code-fold: false
+#| eval: false
+data |>
+  summarise(
+    sstotal = 
+      sum((______ - ______)^2)
+    )
+```
+
+## Total variation in response y
+
+$$SSTotal = \sum (y - \bar{y})^2$$
+
+```{r}
+#| code-fold: false
+
+data |>
+  summarise(
+    sstotal = 
+      sum((frequency_score - mean(frequency_score))^2)
+    )
+```
+
+## Total variation in response y
+
+$$SSTotal = \sum (y - \bar{y})^2$$
+
+
+```{r}
+#| code-fold: false
+
+data |>
+  summarise(
+    sstotal = 
+      var(frequency_score) * (n()-1)
+    )
+```
+
+
+## Unexplained variation from the residuals
+
+$$SSE = \sum (y - \hat{y})^2$$
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+```
+
+<br>
+
+```{r}
+#| code-fold: false
+#| eval: false
+
+data |>
+  summarise(
+    sse = 
+      sum((______ - _______)^2)
+    )
+```
+
+## Unexplained variation from the residuals
+
+$$SSE = \sum (y - \hat{y})^2$$
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+```
+
+<br>
+
+```{r}
+#| code-fold: false
+
+data |>
+  summarise(
+    sse = 
+      sum((frequency_score - fitted(mod))^2)
+    )
+```
+
+## Unexplained variation from the residuals
+
+$$SSE = \sum (y - \hat{y})^2$$
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+```
+
+<br>
+
+```{r}
+#| code-fold: false
+
+data |>
+  summarise(
+    sse = 
+      sum(residuals(mod)^2)
+    )
+```
+
+
+## Unexplained variation from the residuals
+
+$$SSE = \sum (y - \hat{y})^2$$
+
+```{r}
+#| code-fold: false
+mod <- lm(frequency_score ~ group, data = data)
+```
+
+<br>
+
+
+
+```{r}
+#| code-fold: false
+
+data |>
+  summarise(
+    sse = 
+      sigma(mod)^2 * (n() - 2)
+    )
+```
+
+## Variation explained by the model
+
+$$SSModel = \sum (\hat{y}-\bar{y})^2$$
+
+```{r}
+#| code-fold: false
+#| eval: false
+data |>
+  summarise(
+    ssmodel = 
+      sum(______ - ______)^2)
+    )
+```
+
+
+## Variation explained by the model
+
+$$SSModel = \sum (\hat{y}-\bar{y})^2$$
+
+```{r}
+#| code-fold: false
+data |>
+  summarise(
+    ssmodel = 
+      sum((fitted(mod) - mean(frequency_score))^2)
+    )
+```
+
+## Partitioning variability
+
+```{r}
+#| code-fold: false
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2)
+    )
+```
+
+## Partitioning variability
+
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "6"
+#| eval: false
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse
+    )
+```
+
+<br> 
+
+::: {.question}
+What will this be?
+:::
+
+## Partitioning variability
+
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "6"
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse
+    )
+```
+
+## Partitioning variability
+
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "7"
+#| eval: false
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse,
+    sstotal - ssmodel
+    )
+```
+
+<br> 
+
+::: {.question}
+What will this be?
+:::
+
+## Partitioning variability
+
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "7"
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse,
+    sstotal - ssmodel
+    )
+```
+
+
+## Partitioning variability
+
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "8"
+#| eval: false
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse,
+    sstotal - ssmodel,
+    sstotal - sse
+    )
+```
+
+<br> 
+
+::: {.question}
+What will this be?
+:::
+
+## Partitioning variability
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "8"
+data |>
+  summarise(
+    sstotal = sum((frequency_score - mean(frequency_score))^2),
+    ssmodel = sum((fitted(mod) - mean(frequency_score))^2),
+    sse = sum(residuals(mod)^2),
+    ssmodel + sse,
+    sstotal - ssmodel,
+    sstotal - sse
+    )
+```
+
+## Degrees of freedom
+
+>* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+. . .
+
+$$SSTotal = \sum_{i=1}^n (y - \bar{y})^2$$
+
+. . .
+
+::: {.question .small}
+How many observations?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSTotal = \sum_{i=1}^{\require{color}\colorbox{#86a293}{$n$}} (y - \bar{y})^2$$
+
+
+::: {.question .small}
+How many observations?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSTotal = \sum_{i=1}^{n} (y - \bar{y})^2$$
+
+
+::: {.question .small}
+How many things are "estimated"?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSTotal = \sum_{i=1}^{n} (y - \require{color}\colorbox{#86a293}{$\bar{y}$})^2$$
+
+
+::: {.question .small}
+How many things are "estimated"?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSTotal = \sum_{i=1}^{n} (y - \bar{y})^2$$
+
+
+::: {.question .small}
+How many degrees of freedom?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSTotal = \sum_{i=1}^{n} (y - \bar{y})^2$$
+
+
+$$\Large df_{SSTOTAL}=n-1$$
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - \hat{y})^2$$
+
+. . .
+
+::: {.question .small}
+How many observations?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{\require{color}\colorbox{#86a293}{$n$}} (y - \hat{y})^2$$
+
+
+::: {.question .small}
+How many observations?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - \hat{y})^2$$
+
+
+::: {.question .small}
+How is $\hat{y}$ estimated with simple linear regression?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - (\hat{\beta}_0+\hat{\beta_1}x))^2$$
+
+
+::: {.question .small}
+How is $\hat{y}$ estimated with simple linear regression?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - (\hat{\beta}_0+\hat{\beta_1}x))^2$$
+
+
+::: {.question .small}
+How many things are "estimated"?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - (\require{color}\colorbox{#86a293}{$\hat{\beta}_0$}+\colorbox{#86a293}{$\hat{\beta}_1$}x))^2$$
+
+
+::: {.question .small}
+How many things are "estimated"?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - (\hat{\beta}_0+\hat{\beta_1}x))^2$$
+
+
+::: {.question .small}
+How many degrees of freedom?
+:::
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+
+$$SSE = \sum_{i=1}^{n} (y - (\hat{\beta}_0+\hat{\beta_1}x))^2$$
+
+
+
+$$\Large df_{SSE} = n - 2$$
+
+## Degrees of freedom
+
+* The **number of observations** used to estimate the statistic **minus** the number of **things you are estimating**
+
+. . .
+
+$$SSTotal = SSModel + SSE$$
+
+. . .
+
+$$df_{SSTotal} = df_{SSModel} + df_{SSE} $$
+
+. . .
+
+$$n - 1 = df_{SSModel} + (n - 2)$$
+
+## {{< fa pencil >}} `Application Exercise`
+
+How many degrees of freedom does SSModel have?
+
+$$n - 1 = df_{SSModel} + (n - 2)$$
+
+```{r}
+#| echo: false
+
+countdown::countdown(1)
+```
+
+## Mean squares
+
+$$MSE = \frac{SSE}{n - 2}$$
+
+$$MSModel = \frac{SSModel}{1}$$
+
+::: {.question}
+What is the pattern?
+:::
+
+## {.center}
+
+$$\Large F = \frac{MSModel}{MSE}$$
+
+## F-distribution
+
+Under the **null hypothesis**
+
+```{r}
+f <- data.frame(
+  stat = rf(n = 10000, df1 = 1, df2 = 38)
+)
+
+ggplot(f) + 
+  geom_histogram(aes(stat), bins = 40) + 
+  labs(x = "F Statistic")
+```
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+. . .
+
+::: {.question .small}
+What is the SSModel?
+:::
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+What is the MSModel?
+:::
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+What is the SSE?
+:::
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+What is the MSE?
+:::
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+What is the SSTotal?
+:::
+
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+What is the F statistic?
+:::
+
+
+## Example
+
+We can see all of these statistics by using the `anova` function on the output of `lm`
+
+```{r}
+#| code-fold: false
+#| code-line-numbers: "2"
+mod <- lm(frequency_score ~ group, data = data)
+anova(mod)
+```
+
+
+::: {.question .small}
+Is the F-statistic statistically significant?
+:::
+
+## p-value {.center}
+
+The probability of getting a statistic as extreme or more extreme than the observed test statistic **given the null hypothesis is true**
+
+## F-Distribution
+
+Under the **null hypothesis**
+
+```{r}
+ggplot(f) + 
+  geom_histogram(aes(stat), bins = 40) + 
+  labs(x = "F Statistic")
+```
+
+## Degrees of freedom
+
+> * $n = 40$
+> * $df_{SSTotal} = ?$
+
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$  
+
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$  
+ * $df_{SSE} = ?$
+
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$
+ * $df_{SSE} = n - 2 = 38$  
+
+ 
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$
+ * $df_{SSE} = n - 2 = 38$  
+ * $df_{SSModel} = ?$
+
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$
+ * $df_{SSE} = n - 2 = 38$
+ * $df_{SSModel} = 39 - 38 = 1$
+ 
+ 
+## Example
+
+::: {.question .small}
+To calculate the p-value under the t-distribution we use `pt()`. What do you think we use to calculate the p-value under the F-distribution?
+:::
+
+```{r}
+#| code-fold: false
+anova(mod)
+```
+
+> * `pf()`
+> * it takes 3 arguments: `q`, `df1`, and `df2`. What do you think we would plug in for `q`?
+
+## Degrees of freedom
+
+ * $n = 40$
+ * $df_{SSTotal} = 39$
+ * $df_{SSE} = n - 2 = 38$ `df2`
+ * $df_{SSModel} = 39 - 38 = 1$ `df1`
+ 
+## Example
+
+::: {.question .small}
+To calculate the p-value under the t-distribution we use `pt()`. What do you think we use to calculate the p-value under the F-distribution?
+:::
+
+```{r}
+#| code-fold: false
+anova(mod)
+pf(0.5318, 1, 38, lower.tail = FALSE)
+```
+
+## Example
+
+::: {.question .small}
+Why don't we multiply this p-value by 2 when we use `pf()`?
+:::
+
+```{r}
+#| code-fold: false
+anova(mod)
+pf(0.5318, 1, 38, lower.tail = FALSE)
+```
+
+## F-Distribution {.small}
+
+Under the **null hypothesis**
+
+```{r}
+#| fig-height: 3
+ggplot(f) + 
+  geom_histogram(aes(stat), bins = 40) + 
+  labs(x = "F Statistic")
+```
+
+## F-Distribution {.small}
+
+Under the **null hypothesis**
+
+```{r}
+#| fig-height: 3
+
+f$shaded <- ifelse(f$stat > 0.5318, TRUE, FALSE)
+
+ggplot(f) + 
+  geom_histogram(aes(stat, fill = shaded), bins = 40) + 
+  geom_vline(xintercept = 0.5318, lwd = 1.5) +
+  labs(x = "F Statistic") +
+  theme(legend.position = "none")
+```
+
+> * We observed an F-statistic of 5.8199
+> * Are there any negative values in an F-distribution? 
+
+
+## F-Distribution {.small}
+
+Under the **null hypothesis**
+
+```{r}
+#| fig-height: 3
+
+f$shaded <- ifelse(f$stat > 0.5318, TRUE, FALSE)
+
+ggplot(f) + 
+  geom_histogram(aes(stat, fill = shaded), bins = 40) + 
+  geom_vline(xintercept = 0.5318, lwd = 1.5) +
+  labs(x = "F Statistic") +
+  theme(legend.position = "none")
+```
+
+* The p-value calculates values "as extreme or more extreme", in the **t-distribution** "more extreme values", defined as farther from 0, can be positive **or** negative. Not so for the F!
+
+## Example {.small}
+
+::: {.small}
+
+```{r}
+#| code-fold: false
+anova(mod)
+summary(mod)
+```
+
+:::
+
+> * **Notice the p-value for the F-test is the same as the p-value for the $\hat\beta_1$ t-test**
+> * This is always true for **simple** linear regression (with just one $x$ variable)
+
+## What is the F-test testing? {.small}
+
+```{r}
+#| code-fold: false
+anova(mod)
+```
+
+> * **null hypothesis**: the fit of the **intercept only** model (with $\hat\beta_0$ only) and your model ($\hat\beta_0 + \hat\beta_1x$) are equivalent
+> * **alternative hypothesis**: The fit of the intercept only model is significantly worse compared to your model
+> * When we only have one variable in our model, $x$, the p-values from the F and t tests are going to be equivalent 
+
+## Relating the F and the t {.small}
+
+::: {.small}
+
+```{r}
+#| code-fold: false
+
+anova(mod)
+summary(mod)
+```
+:::
+
+. . .
+
+```{r}
+#| code-fold: false
+#| output-location: column
+(-0.729)^2
+```
+
+## {{< fa laptop >}} `Application Exercise` {.small}
+
+1. Open `appex-06.qmd` 
+2. Using your data, predict frequency score from group
+3. What are the degrees of freedom for the: Sum of Squares Total, Sum of Squares Model, Sum of Squares Errors
+4. Calculate the following quantities: Sum of Squares Total, Sum of Squares Model, Sum of Squares Errors
+5. Calculate the F-statistic for the model and the p-value
+6. What is the null hypothesis? What is the alternative?
+
+```{r}
+#| echo: false
+countdown::countdown(6)
+```
+
